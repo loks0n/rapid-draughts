@@ -1,58 +1,8 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798308305901,
+  "lastUpdate": 1798308390867,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
-      {
-        "commit": {
-          "author": {
-            "name": "loks0n",
-            "username": "loks0n"
-          },
-          "committer": {
-            "name": "loks0n",
-            "username": "loks0n"
-          },
-          "id": "93c3a732c8e1fde1cb6754c7202200ea4ea48538",
-          "message": "feat: add Italian draughts (FID rules)",
-          "timestamp": "2026-08-15T22:55:37Z",
-          "url": "https://github.com/loks0n/rapid-draughts/pull/15/commits/93c3a732c8e1fde1cb6754c7202200ea4ea48538"
-        },
-        "date": 1798252540066,
-        "tool": "customSmallerIsBetter",
-        "benches": [
-          {
-            "name": "Move Generation",
-            "value": 0.03944299999989198,
-            "range": "0.9345859999998538",
-            "unit": "ms"
-          },
-          {
-            "name": "Random Computer (100 moves)",
-            "value": 1.2450860000001285,
-            "range": "3.1024460000001",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 3)",
-            "value": 3.3133490000000165,
-            "range": "3.405700999999908",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 5)",
-            "value": 13.002079999999978,
-            "range": "1.5132779999999002",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 7)",
-            "value": 142.91206499999998,
-            "range": "9.041631999999936",
-            "unit": "ms"
-          }
-        ]
-      },
       {
         "commit": {
           "author": {
@@ -1339,6 +1289,74 @@ window.BENCHMARK_DATA = {
             "name": "Russian Alpha-Beta (depth 5)",
             "value": 2.5674730000000636,
             "range": "0.7497560000001613",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "committer": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "id": "1b33e90d26518cc003f870abd9b8550e563b5ea0",
+          "message": "Release 2.0.1",
+          "timestamp": "2026-08-15T22:55:37Z",
+          "url": "https://github.com/loks0n/rapid-draughts/pull/25/commits/1b33e90d26518cc003f870abd9b8550e563b5ea0"
+        },
+        "date": 1798308390499,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.006031000000007225,
+            "range": "0.036337000000060016",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 0.24488299999995888,
+            "range": "0.650585000000035",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 0.11861999999996442,
+            "range": "0.3447840000000042",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 0.41487300000000005,
+            "range": "0.634886999999992",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 3.0264900000000807,
+            "range": "3.5660729999999603",
+            "unit": "ms"
+          },
+          {
+            "name": "Italian Alpha-Beta (depth 5)",
+            "value": 0.8201810000000478,
+            "range": "0.504551999999876",
+            "unit": "ms"
+          },
+          {
+            "name": "International Alpha-Beta (depth 5)",
+            "value": 5.551954999999907,
+            "range": "0.6550039999999626",
+            "unit": "ms"
+          },
+          {
+            "name": "Russian Alpha-Beta (depth 5)",
+            "value": 1.9308209999999235,
+            "range": "1.5961289999995643",
             "unit": "ms"
           }
         ]
