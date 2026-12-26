@@ -1,3 +1,4 @@
+import { equalBitboards } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
 import { DraughtsEngineMove, DraughtsPlayer } from './engine';
 import { DraughtsBoard1D, DraughtsMove1D } from './game';
@@ -7,9 +8,9 @@ export function compareMove(
   moveB: DraughtsEngineMove<Bitboard>
 ): boolean {
   return (
-    moveA.origin === moveB.origin &&
-    moveA.destination === moveB.destination &&
-    moveA.captures === moveB.captures
+    equalBitboards(moveA.origin, moveB.origin) &&
+    equalBitboards(moveA.destination, moveB.destination) &&
+    equalBitboards(moveA.captures, moveB.captures)
   );
 }
 

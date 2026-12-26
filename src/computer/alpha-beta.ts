@@ -3,6 +3,7 @@ import {
   SearchEvaluationFunction,
 } from './computer';
 import { DraughtsEngine, DraughtsEngineMove } from '../core/engine';
+import { isEmptyBitboard } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
 
 export type AlphaBetaOptions<TBitboard extends Bitboard> = {
@@ -109,7 +110,7 @@ async function quiescenceSearch<TBitboard extends Bitboard>({
   alpha = Math.max(evaluation, alpha);
 
   for (const move of engine.moves) {
-    if (!move.captures) continue;
+    if (isEmptyBitboard(move.captures)) continue;
     const next = engine.clone();
     next.move(move);
 

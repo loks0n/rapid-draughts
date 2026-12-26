@@ -30,6 +30,10 @@ export type DraughtsEngineData<TBitboard extends Bitboard> = {
   stats: {
     sinceCapture: number;
     sinceNonKingAdvance: number;
+    /** Plies since the current drawish endgame arose, for variants with endgame move limits */
+    sinceEndgame?: number;
+    /** Positions since the last irreversible move, for variants with a repetition rule */
+    positions?: readonly string[];
   };
 };
 
