@@ -4,8 +4,7 @@ import type {
   DraughtsEngineMove,
   DraughtsEngineStrategy,
 } from '../core/engine';
-import { DraughtsEngine, DraughtsStatus, DraughtsPlayer } from '../core/engine';
-import { compareMove } from '../core/utils';
+import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
 import Mask from './mask';
 import { EnglishDraughtsMoveGeneratorFactory } from './move-generation';
 
@@ -30,50 +29,28 @@ export const EnglishDraughtsEngineDefaultData: EnglishDraughtsEngineData = {
 const DRAW_LIMIT = 80;
 
 export const EnglishDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
-  status(engine: EnglishDraughtsEngine) {
-    if (engine.moves.length === 0) {
-      return engine.data.player === DraughtsPlayer.LIGHT
-        ? DraughtsStatus.DARK_WON
-        : DraughtsStatus.LIGHT_WON;
-    }
-    if (
-      engine.data.stats.sinceCapture >= DRAW_LIMIT &&
-      engine.data.stats.sinceNonKingAdvance >= DRAW_LIMIT
-    ) {
-      return DraughtsStatus.DRAW;
-    }
-    return DraughtsStatus.PLAYING;
+  isDraw(engine: EnglishDraughtsEngine) {
+    const { sinceCapture, sinceNonKingAdvance } = engine.data.stats;
+    return sinceCapture >= DRAW_LIMIT && sinceNonKingAdvance >= DRAW_LIMIT;
   },
 
-  isValidMove(engine: EnglishDraughtsEngine, move: DraughtsEngineMove<number>) {
-    return engine.moves.some((validMove) => compareMove(move, validMove));
-  },
-
-  moves(engine: EnglishDraughtsEngine) {
+  *moves(engine: EnglishDraughtsEngine) {
     const generator = EnglishDraughtsMoveGeneratorFactory.fromEngine(engine);
-    const moves: DraughtsEngineMove<number>[] = [];
 
     const jumpers = generator.getJumpers();
     if (jumpers) {
       for (const jumper of BitwiseNumber.decompose(jumpers)) {
-        moves.push(...generator.getJumpsFromOrigin(jumper));
+        yield* generator.getJumpsFromOrigin(jumper);
       }
-      return moves;
+      return;
     }
 
-    const movers = generator.getMovers();
-    for (const mover of BitwiseNumber.decompose(movers)) {
-      moves.push(...generator.getMovesFromOrigin(mover));
+    for (const mover of BitwiseNumber.decompose(generator.getMovers())) {
+      yield* generator.getMovesFromOrigin(mover);
     }
-
-    return moves;
   },
 
   move(engine: EnglishDraughtsEngine, move: DraughtsEngineMove<number>) {
-    if (!engine.isValidMove(move)) {
-      throw new Error(`invalid move: ${JSON.stringify(move)}`);
-    }
-
     const board = {
       ...engine.data.board,
     };

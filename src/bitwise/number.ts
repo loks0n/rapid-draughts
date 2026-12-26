@@ -1,12 +1,12 @@
 import { IBitwiseOps } from './types';
 
 export const BitwiseNumber: IBitwiseOps<number> = {
-  and(...args: number[]): number {
-    return args.reduce((a, b) => a & b, 0xffffffff) >>> 0;
+  and(a: number, b: number): number {
+    return (a & b) >>> 0;
   },
 
-  or(...args: number[]): number {
-    return args.reduce((a, b) => a | b, 0) >>> 0;
+  or(a: number, b: number): number {
+    return (a | b) >>> 0;
   },
 
   xor(a: number, b: number): number {
@@ -37,11 +37,10 @@ export const BitwiseNumber: IBitwiseOps<number> = {
   decompose(a: number): number[] {
     const result: number[] = [];
     let remaining = a;
-    for (let bit = 1; remaining; bit <<= 1) {
-      if (remaining & bit) {
-        result.push(bit >>> 0);
-        remaining ^= bit;
-      }
+    while (remaining !== 0) {
+      const bit = remaining & -remaining;
+      result.push(bit >>> 0);
+      remaining ^= bit;
     }
     return result;
   },

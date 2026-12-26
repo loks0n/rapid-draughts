@@ -2,19 +2,18 @@ import { IBitwiseOps, Long } from './types';
 import { BitwiseNumber } from './number';
 
 export const BitwiseLongAlloc: IBitwiseOps<Long> = {
-  and(...args: Long[]): Long {
-    return new Uint32Array(
-      args.reduce(
-        (a, b) => [a[0] & b[0], a[1] & b[1]],
-        [0xffffffff, 0xffffffff]
-      )
-    );
+  and(a: Long, b: Long): Long {
+    const result = new Uint32Array(2);
+    result[0] = a[0] & b[0];
+    result[1] = a[1] & b[1];
+    return result;
   },
 
-  or(...args: Long[]): Long {
-    return new Uint32Array(
-      args.reduce((a, b) => [a[0] | b[0], a[1] | b[1]], [0, 0])
-    );
+  or(a: Long, b: Long): Long {
+    const result = new Uint32Array(2);
+    result[0] = a[0] | b[0];
+    result[1] = a[1] | b[1];
+    return result;
   },
 
   xor(a: Long, b: Long): Long {
@@ -22,7 +21,10 @@ export const BitwiseLongAlloc: IBitwiseOps<Long> = {
   },
 
   not(a: Long): Long {
-    return new Uint32Array([~a[0] >>> 0, ~a[1] >>> 0]);
+    const result = new Uint32Array(2);
+    result[0] = ~a[0];
+    result[1] = ~a[1];
+    return result;
   },
 
   rotLeft(a: Long, shift: number): Long {
@@ -106,15 +108,15 @@ const TEMP_ROT_LEFT = new Uint32Array(2);
 const TEMP_ROT_RIGHT = new Uint32Array(2);
 
 export const BitwiseLong: IBitwiseOps<Long> = {
-  and(...args: Long[]): Long {
-    TEMP_AND[0] = args.reduce((a, b) => a & b[0], 0xffffffff);
-    TEMP_AND[1] = args.reduce((a, b) => a & b[1], 0xffffffff);
+  and(a: Long, b: Long): Long {
+    TEMP_AND[0] = a[0] & b[0];
+    TEMP_AND[1] = a[1] & b[1];
     return TEMP_AND;
   },
 
-  or(...args: Long[]): Long {
-    TEMP_OR[0] = args.reduce((a, b) => a | b[0], 0);
-    TEMP_OR[1] = args.reduce((a, b) => a | b[1], 0);
+  or(a: Long, b: Long): Long {
+    TEMP_OR[0] = a[0] | b[0];
+    TEMP_OR[1] = a[1] | b[1];
     return TEMP_OR;
   },
 

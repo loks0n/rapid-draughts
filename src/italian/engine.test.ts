@@ -346,7 +346,7 @@ describe('equal priority', () => {
 
 describe('captures that end where they began', () => {
   test('a king can take four pieces in a loop', () => {
-    const captures = BitwiseNumber.or(S[21], S[29], S[23], S[15]);
+    const captures = (S[21] | S[29] | S[23] | S[15]) >>> 0;
     const engine = EngineFactory.setup({
       board: { light: S[14], dark: captures, king: S[14] },
       player: DraughtsPlayer.LIGHT,

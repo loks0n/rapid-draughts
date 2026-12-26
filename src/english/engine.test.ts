@@ -83,20 +83,19 @@ describe('possible openings', () => {
 
     assert.equal(
       engine.data.board.dark,
-      BitwiseNumber.or(
-        S[2],
-        S[29],
-        S[23],
-        S[17],
-        S[10],
-        S[4],
-        S[30],
-        S[24],
-        S[11],
-        S[5],
-        S[31],
-        S[25]
-      )
+      (S[2] |
+        S[29] |
+        S[23] |
+        S[17] |
+        S[10] |
+        S[4] |
+        S[30] |
+        S[24] |
+        S[11] |
+        S[5] |
+        S[31] |
+        S[25]) >>>
+        0
     );
     assert.equal(engine.data.board.king, 0);
   });
@@ -395,7 +394,7 @@ describe('draw counters', () => {
 
 describe('captures that end where they began', () => {
   test('a king can take four pieces in a loop', () => {
-    const captures = BitwiseNumber.or(S[21], S[29], S[23], S[15]);
+    const captures = (S[21] | S[29] | S[23] | S[15]) >>> 0;
     const engine = EngineFactory.setup({
       board: { light: S[14], dark: captures, king: S[14] },
       player: DraughtsPlayer.LIGHT,

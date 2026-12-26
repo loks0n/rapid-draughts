@@ -4,6 +4,14 @@ import {
   EnglishDraughts as Draughts,
   EnglishDraughtsComputerFactory as ComputerFactory,
 } from '../src/english';
+import {
+  InternationalDraughts,
+  InternationalDraughtsComputerFactory,
+} from '../src/international';
+import {
+  ItalianDraughts,
+  ItalianDraughtsComputerFactory,
+} from '../src/italian';
 
 // Benchmark configuration
 const ITERATIONS = 20;
@@ -81,7 +89,23 @@ const benchmarks = {
       const move = await computer(testDraughts);
       return move ? 1 : 0;
     };
-  }
+  },
+  'Italian Alpha-Beta (depth 5)': () => {
+    const computer = ItalianDraughtsComputerFactory.alphaBeta({ maxDepth: 5 });
+    return async () => {
+      await computer(ItalianDraughts.setup());
+      return 1;
+    };
+  },
+  'International Alpha-Beta (depth 5)': () => {
+    const computer = InternationalDraughtsComputerFactory.alphaBeta({
+      maxDepth: 5,
+    });
+    return async () => {
+      await computer(InternationalDraughts.setup());
+      return 1;
+    };
+  },
 };
 
 // Run a single benchmark

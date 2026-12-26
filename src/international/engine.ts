@@ -7,8 +7,7 @@ import type {
   DraughtsEngineMove,
   DraughtsEngineStrategy,
 } from '../core/engine';
-import { DraughtsEngine, DraughtsPlayer, DraughtsStatus } from '../core/engine';
-import { compareMove } from '../core/utils';
+import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
 import Mask from './mask';
 import { InternationalDraughtsMoveGeneratorFactory } from './move-generation';
 
@@ -65,20 +64,14 @@ function getPositionKey(
 
 export const InternationalDraughtsEngineStrategy: DraughtsEngineStrategy<Long> =
   {
-    status(engine: InternationalDraughtsEngine) {
+    isDraw(engine: InternationalDraughtsEngine) {
       const { player, board, stats } = engine.data;
-
-      if (engine.moves.length === 0) {
-        return player === DraughtsPlayer.LIGHT
-          ? DraughtsStatus.DARK_WON
-          : DraughtsStatus.LIGHT_WON;
-      }
 
       if (
         stats.sinceCapture >= KING_MOVES_LIMIT &&
         stats.sinceNonKingAdvance >= KING_MOVES_LIMIT
       ) {
-        return DraughtsStatus.DRAW;
+        return true;
       }
 
       const endgameLimit = getEndgameLimit(board);
@@ -86,24 +79,17 @@ export const InternationalDraughtsEngineStrategy: DraughtsEngineStrategy<Long> =
         endgameLimit !== undefined &&
         (stats.sinceEndgame ?? 0) >= endgameLimit
       ) {
-        return DraughtsStatus.DRAW;
+        return true;
       }
 
       const positions = stats.positions ?? [];
       if (positions.length >= REPETITION_LIMIT) {
         const current = getPositionKey(player, board);
         const repetitions = positions.filter((key) => key === current).length;
-        if (repetitions >= REPETITION_LIMIT) return DraughtsStatus.DRAW;
+        if (repetitions >= REPETITION_LIMIT) return true;
       }
 
-      return DraughtsStatus.PLAYING;
-    },
-
-    isValidMove(
-      engine: InternationalDraughtsEngine,
-      move: DraughtsEngineMove<Long>
-    ) {
-      return engine.moves.some((validMove) => compareMove(move, validMove));
+      return false;
     },
 
     moves(engine: InternationalDraughtsEngine) {
@@ -113,10 +99,6 @@ export const InternationalDraughtsEngineStrategy: DraughtsEngineStrategy<Long> =
     },
 
     move(engine: InternationalDraughtsEngine, move: DraughtsEngineMove<Long>) {
-      if (!engine.isValidMove(move)) {
-        throw new Error(`invalid move: ${JSON.stringify(move)}`);
-      }
-
       const { player, board, stats } = engine.data;
       const isLight = player === DraughtsPlayer.LIGHT;
       const isKing = !isEmptyBitboard(Bitwise.and(move.origin, board.king));
@@ -145,11 +127,16 @@ export const InternationalDraughtsEngineStrategy: DraughtsEngineStrategy<Long> =
         !isCapture && getEndgameLimit(board) === getEndgameLimit(nextBoard);
 
       // Captures and moves by men can't be undone, so no earlier position can
-      // be repeated after one.
-      const previousPositions =
+      // be repeated after one. The position itself is added by the next move.
+      const positions =
         isCapture || !isKing
           ? []
-          : (stats.positions ?? [getPositionKey(player, board)]);
+          : [
+              ...(stats.positions?.length
+                ? stats.positions
+                : [getPositionKey(player, board)]),
+              getPositionKey(nextPlayer, nextBoard),
+            ];
 
       return {
         player: nextPlayer,
@@ -158,10 +145,7 @@ export const InternationalDraughtsEngineStrategy: DraughtsEngineStrategy<Long> =
           sinceCapture: isCapture ? 0 : stats.sinceCapture + 1,
           sinceNonKingAdvance: isKing ? stats.sinceNonKingAdvance + 1 : 0,
           sinceEndgame: isSameEndgame ? (stats.sinceEndgame ?? 0) + 1 : 0,
-          positions: [
-            ...previousPositions,
-            getPositionKey(nextPlayer, nextBoard),
-          ],
+          positions,
         },
       };
     },

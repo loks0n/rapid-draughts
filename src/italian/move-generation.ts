@@ -178,7 +178,7 @@ function chainToEngineMove(chain: CaptureChain): DraughtsEngineMove<number> {
   return {
     origin: chain.origin,
     destination: chain.destination,
-    captures: BitwiseNumber.or(...chain.orderedCaptures),
+    captures: chain.orderedCaptures.reduce((a, b) => BitwiseNumber.or(a, b)),
   };
 }
 
