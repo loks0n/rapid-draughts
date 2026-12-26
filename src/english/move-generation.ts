@@ -1,5 +1,6 @@
 import { BitwiseNumber } from '../bitwise/number';
 import { DraughtsEngineMove, DraughtsPlayer } from '../core/engine';
+import { compareMove } from '../core/utils';
 import { EnglishDraughtsEngine } from './engine';
 import Mask from './mask';
 
@@ -166,14 +167,19 @@ export class EnglishDraughtsMoveGenerator {
   }
 
   getJumpsFromOrigin(origin: number) {
-    const searchStack = this.getSingleJumpFromOrigin(origin);
+    // The jumping piece can pass over, or land on, the square it came from
+    const board = new EnglishDraughtsMoveGenerator({
+      ...this.intermediates,
+      empty: BitwiseNumber.or(this.intermediates.empty, origin),
+    });
+    const searchStack = board.getSingleJumpFromOrigin(origin);
     const moves: DraughtsEngineMove<number>[] = [];
 
     while (searchStack.length > 0) {
       const searchJump = searchStack.pop();
       if (searchJump === undefined) break;
 
-      const nextBoard = this.applyUnfinishedCapture({
+      const nextBoard = board.applyUnfinishedCapture({
         ...searchJump,
         origin,
       });
@@ -190,7 +196,13 @@ export class EnglishDraughtsMoveGenerator {
         });
       }
 
-      if (nextJumps.length === 0) moves.push(searchJump);
+      // Different routes can take the same pieces to the same square
+      if (
+        nextJumps.length === 0 &&
+        !moves.some((move) => compareMove(move, searchJump))
+      ) {
+        moves.push(searchJump);
+      }
     }
 
     return moves;
