@@ -1,62 +1,8 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798280905515,
+  "lastUpdate": 1798281056006,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
-      {
-        "commit": {
-          "author": {
-            "email": "22452787+loks0n@users.noreply.github.com",
-            "name": "Luke B. Silver",
-            "username": "loks0n"
-          },
-          "committer": {
-            "email": "noreply@github.com",
-            "name": "GitHub",
-            "username": "web-flow"
-          },
-          "distinct": true,
-          "id": "f265dad2376531a98847962cf2a9407deea30e1d",
-          "message": "Merge pull request #13 from loks0n/claude/trusting-shannon-63q40x\n\nfeat: add international draughts (10x10)",
-          "timestamp": "2026-12-26T02:23:11Z",
-          "tree_id": "bf8e54519fde27b167b31a613f150defe49ae356",
-          "url": "https://github.com/loks0n/rapid-draughts/commit/f265dad2376531a98847962cf2a9407deea30e1d"
-        },
-        "date": 1798251833755,
-        "tool": "customSmallerIsBetter",
-        "benches": [
-          {
-            "name": "Move Generation",
-            "value": 0.037581000000045606,
-            "range": "0.6419730000000072",
-            "unit": "ms"
-          },
-          {
-            "name": "Random Computer (100 moves)",
-            "value": 1.7999210000000403,
-            "range": "5.479201000000103",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 3)",
-            "value": 3.187499000000116,
-            "range": "9.24102599999992",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 5)",
-            "value": 13.03513799999996,
-            "range": "0.46836899999993875",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 7)",
-            "value": 142.34606500000018,
-            "range": "9.310006999999132",
-            "unit": "ms"
-          }
-        ]
-      },
       {
         "commit": {
           "author": {
@@ -1245,6 +1191,78 @@ window.BENCHMARK_DATA = {
             "name": "Russian Alpha-Beta (depth 5)",
             "value": 2.0502879999999095,
             "range": "1.0270919999998114",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "22452787+loks0n@users.noreply.github.com",
+            "name": "Luke B. Silver",
+            "username": "loks0n"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d097ca6920e62bc4c7dd71b911a9b031392d1f09",
+          "message": "Merge pull request #22 from loks0n/claude/trusting-shannon-63q40x\n\nrefactor: share the factories and adapters of the variants",
+          "timestamp": "2026-12-26T10:30:16Z",
+          "tree_id": "92c25b11efbea6fdbef4c52b47528a9d89e8acca",
+          "url": "https://github.com/loks0n/rapid-draughts/commit/d097ca6920e62bc4c7dd71b911a9b031392d1f09"
+        },
+        "date": 1798281055671,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.0068530000000919244,
+            "range": "0.043859999999995125",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 0.3860700000000179,
+            "range": "0.9533059999998841",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 0.08367599999996855,
+            "range": "0.36191299999995863",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 0.5129660000000058,
+            "range": "0.23739099999988866",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 3.3161360000001423,
+            "range": "1.9483589999999822",
+            "unit": "ms"
+          },
+          {
+            "name": "Italian Alpha-Beta (depth 5)",
+            "value": 1.083697999999913,
+            "range": "0.336667000000034",
+            "unit": "ms"
+          },
+          {
+            "name": "International Alpha-Beta (depth 5)",
+            "value": 7.779429999999593,
+            "range": "1.651495999999952",
+            "unit": "ms"
+          },
+          {
+            "name": "Russian Alpha-Beta (depth 5)",
+            "value": 2.694980000000214,
+            "range": "1.1290730000000622",
             "unit": "ms"
           }
         ]
