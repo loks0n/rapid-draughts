@@ -1,5 +1,5 @@
 import { describe, beforeEach, test, assert } from 'vitest';
-import { DraughtsPlayer } from '../core/engine';
+import { DraughtsPlayer, DraughtsStatus } from '../core/engine';
 import {
   EnglishDraughtsEngineFactory as EngineFactory,
   EnglishDraughtsEngine,
@@ -334,5 +334,61 @@ describe('move king', () => {
     assert.equal(engine.data.board.light, S[4]);
     assert.equal(engine.data.board.dark, BitwiseNumber.or(S[24], S[14]));
     assert.equal(engine.data.board.king, S[4]);
+  });
+});
+
+describe('draw counters', () => {
+  const stats = { sinceCapture: 78, sinceNonKingAdvance: 78 };
+
+  test('a man move resets sinceNonKingAdvance', () => {
+    const engine = EngineFactory.setup({ stats });
+    engine.move({ origin: S[3], destination: S[2], captures: 0 });
+    assert.deepEqual(engine.data.stats, {
+      sinceCapture: 79,
+      sinceNonKingAdvance: 0,
+    });
+    assert.equal(engine.status, DraughtsStatus.PLAYING);
+  });
+
+  test('a move that crowns a man resets sinceNonKingAdvance', () => {
+    const engine = EngineFactory.setup({
+      player: DraughtsPlayer.LIGHT,
+      board: { light: S[24], dark: S[0], king: 0 },
+      stats,
+    });
+    engine.move({ origin: S[24], destination: S[25], captures: 0 });
+    assert.equal(engine.data.board.king, S[25]);
+    assert.equal(engine.data.stats.sinceNonKingAdvance, 0);
+  });
+
+  test('a king move increments sinceNonKingAdvance', () => {
+    const engine = EngineFactory.setup({
+      player: DraughtsPlayer.LIGHT,
+      board: { light: S[21], dark: S[25], king: S[21] },
+      stats,
+    });
+    engine.move({ origin: S[21], destination: S[22], captures: 0 });
+    assert.deepEqual(engine.data.stats, {
+      sinceCapture: 79,
+      sinceNonKingAdvance: 79,
+    });
+  });
+
+  test('the game is drawn after 40 king moves by each player', () => {
+    const engine = EngineFactory.setup({
+      player: DraughtsPlayer.LIGHT,
+      board: { light: S[0], dark: S[11], king: BitwiseNumber.or(S[0], S[11]) },
+    });
+    const shuffle = [
+      { origin: S[0], destination: S[1], captures: 0 },
+      { origin: S[11], destination: S[10], captures: 0 },
+      { origin: S[1], destination: S[0], captures: 0 },
+      { origin: S[10], destination: S[11], captures: 0 },
+    ];
+    for (let ply = 0; ply < 80; ply++) {
+      assert.equal(engine.status, DraughtsStatus.PLAYING);
+      engine.move(shuffle[ply % 4]);
+    }
+    assert.equal(engine.status, DraughtsStatus.DRAW);
   });
 });

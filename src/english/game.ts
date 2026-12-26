@@ -131,11 +131,6 @@ export const EnglishDraughtsAdapter1D: DraughtsAdapter1D<number> = {
   },
 };
 
-export const EnglishDraughtsDefaultHistory1D: DraughtsGameHistory1D = {
-  moves: [],
-  boards: [],
-};
-
 export type EnglishDraughtsGame = DraughtsGame1D<number>;
 
 export const EnglishDraughts = {
@@ -152,7 +147,7 @@ export const EnglishDraughts = {
     const engine = EnglishDraughtsEngineFactory.setup(data);
     return new DraughtsGame1D(
       engine,
-      { ...EnglishDraughtsDefaultHistory1D, ...history },
+      { moves: [], boards: [], ...history },
       EnglishDraughtsAdapter1D
     );
   },

@@ -70,21 +70,24 @@ describe('computer', () => {
     assert.notEqual(draughts.status, DraughtsStatus.PLAYING);
   });
 
-  test('alpha-beta gains material against random', async () => {
-    const random = InternationalDraughtsComputerFactory.random();
-    const alphaBeta = InternationalDraughtsComputerFactory.alphaBeta({
-      maxDepth: 2,
-    });
-    const draughts = InternationalDraughts.setup();
-    let plies = 0;
-    while (draughts.status === DraughtsStatus.PLAYING && plies < 40) {
-      const isLight = draughts.player === DraughtsPlayer.LIGHT;
-      draughts.move(await (isLight ? alphaBeta : random)(draughts));
-      plies++;
+  test.each([1, 2, 3])(
+    'alpha-beta beats random play (seed %i)',
+    async (seed) => {
+      const alphaBeta = InternationalDraughtsComputerFactory.alphaBeta({
+        maxDepth: 2,
+      });
+      const draughts = InternationalDraughts.setup();
+      // Seeded, so that every run plays the same game
+      let state = seed;
+      while (draughts.status === DraughtsStatus.PLAYING) {
+        if (draughts.player === DraughtsPlayer.LIGHT) {
+          draughts.move(await alphaBeta(draughts));
+        } else {
+          state = (state * 48271) % 2147483647;
+          draughts.move(draughts.moves[state % draughts.moves.length]);
+        }
+      }
+      assert.equal(draughts.status, DraughtsStatus.LIGHT_WON);
     }
-
-    const count = (player: DraughtsPlayer) =>
-      draughts.board.filter(({ piece }) => piece?.player === player).length;
-    assert.isAbove(count(DraughtsPlayer.LIGHT), count(DraughtsPlayer.DARK));
-  });
+  );
 });

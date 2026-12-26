@@ -39,3 +39,15 @@ describe('start position', () => {
     });
   });
 });
+
+describe('history', () => {
+  test('games do not share history', () => {
+    const draughts = EnglishDraughts.setup();
+    draughts.move(draughts.moves[0]);
+    assert.lengthOf(draughts.history.moves, 1);
+
+    const { history } = EnglishDraughts.setup();
+    assert.isEmpty(history.moves);
+    assert.isEmpty(history.boards);
+  });
+});
