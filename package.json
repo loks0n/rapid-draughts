@@ -27,7 +27,8 @@
     "draughts validation",
     "boardgame",
     "bitboard",
-    "english draughts"
+    "english draughts",
+    "international draughts"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -42,6 +43,11 @@
       "types": "./dist/english.d.ts",
       "import": "./dist/english.js",
       "require": "./dist/english.cjs"
+    },
+    "./international": {
+      "types": "./dist/international.d.ts",
+      "import": "./dist/international.js",
+      "require": "./dist/international.cjs"
     }
   },
   "typesVersions": {
@@ -51,6 +57,9 @@
       ],
       "english": [
         "./dist/english.d.ts"
+      ],
+      "international": [
+        "./dist/international.d.ts"
       ]
     }
   },
