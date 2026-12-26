@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798253344193,
+  "lastUpdate": 1798253396019,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -581,6 +581,72 @@ window.BENCHMARK_DATA = {
             "name": "International Alpha-Beta (depth 5)",
             "value": 36.490767000000005,
             "range": "3.4086640000000443",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "22452787+loks0n@users.noreply.github.com",
+            "name": "Luke B. Silver",
+            "username": "loks0n"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "31c44a5f78261b8f8a4cb759b97cb06e81808927",
+          "message": "Merge pull request #16 from loks0n/claude/trusting-shannon-63q40x\n\nperf: transposition table and generated moves",
+          "timestamp": "2026-12-26T02:49:15Z",
+          "tree_id": "c52fa5747cd933ded400336e7e3b17b0ad47acd5",
+          "url": "https://github.com/loks0n/rapid-draughts/commit/31c44a5f78261b8f8a4cb759b97cb06e81808927"
+        },
+        "date": 1798253395524,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.03446400000007088,
+            "range": "0.6840969999998379",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 1.0566620000001876,
+            "range": "2.07382100000018",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 1.2613839999999072,
+            "range": "1.0453820000002452",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 4.103560000000016,
+            "range": "2.988798999999972",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 12.901149999999916,
+            "range": "5.813542000000098",
+            "unit": "ms"
+          },
+          {
+            "name": "Italian Alpha-Beta (depth 5)",
+            "value": 14.524570999999924,
+            "range": "6.874346999999943",
+            "unit": "ms"
+          },
+          {
+            "name": "International Alpha-Beta (depth 5)",
+            "value": 64.58516299999974,
+            "range": "8.679740999999922",
             "unit": "ms"
           }
         ]
