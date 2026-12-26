@@ -54,17 +54,8 @@ export const ItalianDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
 
   moves(engine: ItalianDraughtsEngine) {
     const generator = ItalianDraughtsMoveGeneratorFactory.fromEngine(engine);
-
     const jumps = generator.getJumps();
-    if (jumps.length > 0) return jumps;
-
-    const movers = generator.getMovers();
-    const moves: DraughtsEngineMove<number>[] = [];
-    for (const mover of BitwiseNumber.decompose(movers)) {
-      moves.push(...generator.getMovesFromOrigin(mover));
-    }
-
-    return moves;
+    return jumps.length > 0 ? jumps : generator.getSteps();
   },
 
   move(engine: ItalianDraughtsEngine, move: DraughtsEngineMove<number>) {

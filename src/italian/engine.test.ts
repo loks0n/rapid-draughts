@@ -344,6 +344,27 @@ describe('equal priority', () => {
   });
 });
 
+describe('captures that end where they began', () => {
+  test('a king can take four pieces in a loop', () => {
+    const captures = BitwiseNumber.or(S[21], S[29], S[23], S[15]);
+    const engine = EngineFactory.setup({
+      board: { light: S[14], dark: captures, king: S[14] },
+      player: DraughtsPlayer.LIGHT,
+    });
+    assert.deepEqual(engine.moves, [
+      { origin: S[14], destination: S[14], captures },
+    ]);
+
+    engine.move(engine.moves[0]);
+    assert.deepEqual(engine.data.board, {
+      light: S[14],
+      dark: 0,
+      king: S[14],
+    });
+    assert.equal(engine.status, DraughtsStatus.LIGHT_WON);
+  });
+});
+
 describe('draw', () => {
   test('draws after 80 plies without captures or man moves', () => {
     const engine = EngineFactory.setup({

@@ -52,11 +52,6 @@ export const ItalianDraughtsAdapter1D: DraughtsAdapter1D<number> = {
   },
 };
 
-export const ItalianDraughtsDefaultHistory1D: DraughtsGameHistory1D = {
-  moves: [],
-  boards: [],
-};
-
 export type ItalianDraughtsGame = DraughtsGame1D<number>;
 
 export const ItalianDraughts = {
@@ -73,7 +68,7 @@ export const ItalianDraughts = {
     const engine = ItalianDraughtsEngineFactory.setup(data);
     return new DraughtsGame1D(
       engine,
-      { ...ItalianDraughtsDefaultHistory1D, ...history },
+      { moves: [], boards: [], ...history },
       ItalianDraughtsAdapter1D
     );
   },

@@ -260,7 +260,7 @@ export class EnglishDraughtsMoveGenerator {
     return moves;
   }
 
-  private applyUnfinishedCapture(
+  applyUnfinishedCapture(
     move: DraughtsEngineMove<number>
   ): EnglishDraughtsMoveGenerator {
     return new EnglishDraughtsMoveGenerator({
