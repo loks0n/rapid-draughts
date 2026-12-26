@@ -28,7 +28,8 @@
     "boardgame",
     "bitboard",
     "english draughts",
-    "international draughts"
+    "international draughts",
+    "italian draughts"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -48,6 +49,11 @@
       "types": "./dist/international.d.ts",
       "import": "./dist/international.js",
       "require": "./dist/international.cjs"
+    },
+    "./italian": {
+      "types": "./dist/italian.d.ts",
+      "import": "./dist/italian.js",
+      "require": "./dist/italian.cjs"
     }
   },
   "typesVersions": {
@@ -60,6 +66,9 @@
       ],
       "international": [
         "./dist/international.d.ts"
+      ],
+      "italian": [
+        "./dist/italian.d.ts"
       ]
     }
   },

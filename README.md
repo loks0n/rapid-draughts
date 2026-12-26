@@ -13,6 +13,8 @@ It uses bitboards, a board representation that holds the draughts board in three
 
 The english draughts / american checkers engine follows the [WCDF ruleset](https://www.wcdf.net/rules.htm).
 
+The italian draughts engine follows the [FID ruleset](https://www.federdama.org/cms/index.php/federazione-1/statuti-e-regolamenti/regolamento-tecnico), exported from `rapid-draughts/italian`.
+
 The international draughts (10x10) engine follows the FMJD ruleset: flying kings, men that capture backwards, mandatory maximum captures, and draws by repetition, by 25 king moves each, and by the 16 and 5 move endgame limits.
 
 ## Installing

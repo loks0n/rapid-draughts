@@ -9,6 +9,7 @@ export default defineConfig({
         index: './src/core/index.ts',
         english: './src/english/index.ts',
         international: './src/international/index.ts',
+        italian: './src/italian/index.ts',
       },
       formats: ['es', 'cjs'],
     },

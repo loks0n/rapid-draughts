@@ -392,3 +392,25 @@ describe('draw counters', () => {
     assert.equal(engine.status, DraughtsStatus.DRAW);
   });
 });
+
+describe('captures that end where they began', () => {
+  test('a king can take four pieces in a loop', () => {
+    const captures = BitwiseNumber.or(S[21], S[29], S[23], S[15]);
+    const engine = EngineFactory.setup({
+      board: { light: S[14], dark: captures, king: S[14] },
+      player: DraughtsPlayer.LIGHT,
+    });
+    // The loop can be taken in either direction, but it is one move
+    assert.deepEqual(engine.moves, [
+      { origin: S[14], destination: S[14], captures },
+    ]);
+
+    engine.move(engine.moves[0]);
+    assert.deepEqual(engine.data.board, {
+      light: S[14],
+      dark: 0,
+      king: S[14],
+    });
+    assert.equal(engine.status, DraughtsStatus.LIGHT_WON);
+  });
+});
