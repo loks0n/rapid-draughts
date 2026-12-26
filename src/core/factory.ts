@@ -1,5 +1,9 @@
 import { Bitboard } from '../bitwise/types';
-import { DraughtsEngine, DraughtsEngineData } from './engine';
+import {
+  DraughtsEngine,
+  DraughtsEngineData,
+  DraughtsEngineStrategy,
+} from './engine';
 import {
   DraughtsAdapter1D,
   DraughtsGame1D,
@@ -11,6 +15,40 @@ import {
   parseFEN,
   parsePDN,
 } from './notation';
+
+export type DraughtsEngineFactory<TBitboard extends Bitboard> = {
+  /**
+   * Sets up an engine
+   * @param data Optional data for the engine
+   * @returns The engine
+   */
+  setup: (
+    data?: Partial<DraughtsEngineData<TBitboard>>
+  ) => DraughtsEngine<TBitboard>;
+};
+
+/**
+ * Creates the function that sets up engines of a variant
+ * @param defaults The data of the start position
+ * @param strategy The rules of the variant
+ */
+export function createEngineFactory<TBitboard extends Bitboard>(
+  defaults: DraughtsEngineData<TBitboard>,
+  strategy: DraughtsEngineStrategy<TBitboard>
+): DraughtsEngineFactory<TBitboard> {
+  return {
+    setup: (data) =>
+      new DraughtsEngine(
+        {
+          ...defaults,
+          ...data,
+          // Copied, so that games never share them
+          stats: { ...defaults.stats, ...data?.stats },
+        },
+        strategy
+      ),
+  };
+}
 
 export type DraughtsFactory<TBitboard extends Bitboard> = {
   /**
@@ -44,14 +82,12 @@ export type DraughtsFactory<TBitboard extends Bitboard> = {
 
 /**
  * Creates the functions that set up games of a variant
- * @param setupEngine Sets up an engine of the variant
+ * @param engineFactory Sets up engines of the variant
  * @param adapter Translates between the engine and the 1D representation
  * @param notation How games of the variant are written down
  */
 export function createDraughts<TBitboard extends Bitboard>(
-  setupEngine: (
-    data?: Partial<DraughtsEngineData<TBitboard>>
-  ) => DraughtsEngine<TBitboard>,
+  engineFactory: DraughtsEngineFactory<TBitboard>,
   adapter: DraughtsAdapter1D<TBitboard>,
   notation: DraughtsNotation
 ): DraughtsFactory<TBitboard> {
@@ -60,7 +96,7 @@ export function createDraughts<TBitboard extends Bitboard>(
     history?: Partial<DraughtsGameHistory1D>
   ): DraughtsGame1D<TBitboard> =>
     new DraughtsGame1D(
-      setupEngine(data),
+      engineFactory.setup(data),
       { moves: [], boards: [], ...history },
       adapter,
       notation

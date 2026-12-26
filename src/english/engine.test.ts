@@ -6,7 +6,6 @@ import {
 } from './engine';
 
 import { EnglishDraughtsBitSquare as S } from './utils';
-import { BitwiseNumber } from '../bitwise/number';
 
 /* We use the following bitboard layout for English Draughts
  *
@@ -325,7 +324,7 @@ describe('move king', () => {
     engine = EngineFactory.setup({
       board: {
         light: S[11],
-        dark: BitwiseNumber.or(S[24], S[14]),
+        dark: (S[24] | S[14]) >>> 0,
         king: S[11],
       },
       player: DraughtsPlayer.LIGHT,
@@ -355,7 +354,7 @@ describe('move king', () => {
     });
 
     assert.equal(engine.data.board.light, S[4]);
-    assert.equal(engine.data.board.dark, BitwiseNumber.or(S[24], S[14]));
+    assert.equal(engine.data.board.dark, (S[24] | S[14]) >>> 0);
     assert.equal(engine.data.board.king, S[4]);
   });
 });
@@ -401,7 +400,7 @@ describe('draw counters', () => {
   ];
   const kings = {
     player: DraughtsPlayer.LIGHT,
-    board: { light: S[0], dark: S[11], king: BitwiseNumber.or(S[0], S[11]) },
+    board: { light: S[0], dark: S[11], king: (S[0] | S[11]) >>> 0 },
   };
 
   test('the game is drawn after 40 king moves by each player', () => {

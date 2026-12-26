@@ -1,4 +1,6 @@
+import { getHigh, getLow } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
+import type { DraughtsLayout } from '../core/adapter';
 import { DraughtsPlayer } from '../core/engine';
 
 /** The squares passed when travelling from a square to the edge of the board */
@@ -27,22 +29,17 @@ export type Direction = {
  * A board whose squares are numbered along each rank from the top, with square
  * n on bit n of the bitboard. Dark starts at the top, light at the bottom.
  */
-export type FlyingKingsBoard<TBitboard extends Bitboard> = {
-  /** The number of ranks, and of files */
-  readonly size: number;
-  /** The bitboard without any squares */
-  readonly empty: TBitboard;
-  /** The bitboard of each square */
-  readonly squares: readonly TBitboard[];
-  /** The rays from each square, in the order of the directions */
-  readonly rays: readonly (readonly Ray[])[];
-  /** Two directions towards the top, then two towards the bottom */
-  readonly directions: readonly Direction[];
-  /** The ranks where the men of each player are crowned */
-  readonly crowningRanks: Readonly<Record<DraughtsPlayer, TBitboard>>;
-  /** Makes a bitboard from its low and high 32 bits */
-  readonly create: (low: number, high: number) => TBitboard;
-};
+export type FlyingKingsBoard<TBitboard extends Bitboard> =
+  DraughtsLayout<TBitboard> & {
+    /** The bitboard without any squares */
+    readonly empty: TBitboard;
+    /** The rays from each square, in the order of the directions */
+    readonly rays: readonly (readonly Ray[])[];
+    /** Two directions towards the top, then two towards the bottom */
+    readonly directions: readonly Direction[];
+    /** The ranks where the men of each player are crowned */
+    readonly crowningRanks: Readonly<Record<DraughtsPlayer, TBitboard>>;
+  };
 
 const STEPS = [
   { rankStep: -1, fileStep: -1 },
@@ -148,43 +145,11 @@ export function toAdvance(
   return player === DraughtsPlayer.LIGHT ? size - 1 - rank : rank;
 }
 
-/** The low 32 bits of a bitboard, as a signed integer */
-export function getLow(bitboard: Bitboard): number {
-  return typeof bitboard === 'number' ? bitboard | 0 : bitboard.low;
-}
-
-/** The high 32 bits of a bitboard, as a signed integer */
-export function getHigh(bitboard: Bitboard): number {
-  return typeof bitboard === 'number' ? 0 : bitboard.high;
-}
-
-/** The index of the lowest bit that is set */
-export function getLowestBit(bits: number): number {
-  return 31 - Math.clz32(bits & -bits);
-}
-
 /** Whether a square is set in a bitboard */
 export function hasSquare(bitboard: Bitboard, square: number): boolean {
   const word = square < 32 ? getLow(bitboard) : getHigh(bitboard);
   // Shifts only use the lowest five bits of the distance
   return ((word >>> square) & 1) === 1;
-}
-
-/** Whether two bitboards have a square in common */
-export function overlaps(a: Bitboard, b: Bitboard): boolean {
-  return ((getLow(a) & getLow(b)) | (getHigh(a) & getHigh(b))) !== 0;
-}
-
-/** Returns the squares set in a bitboard, in ascending order */
-export function toSquares(bitboard: Bitboard): number[] {
-  const squares: number[] = [];
-  for (let bits = getLow(bitboard); bits !== 0; bits &= bits - 1) {
-    squares.push(getLowestBit(bits));
-  }
-  for (let bits = getHigh(bitboard); bits !== 0; bits &= bits - 1) {
-    squares.push(32 + getLowestBit(bits));
-  }
-  return squares;
 }
 
 /** Makes the bitboard with some squares set */

@@ -90,8 +90,8 @@
     "benchmark": "vite-node examples/benchmark.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write src",
-    "lint": "eslint src && prettier --check src",
+    "format": "prettier --write src examples benchmarks",
+    "lint": "eslint src examples && prettier --check src examples benchmarks",
     "coverage": "vitest run --coverage",
     "release": "dotenv release-it"
   },

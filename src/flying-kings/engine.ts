@@ -1,6 +1,10 @@
-import { isEmptyBitboard } from '../bitwise/bitboard';
+import {
+  getHigh,
+  getLow,
+  isEmptyBitboard,
+  overlaps,
+} from '../bitwise/bitboard';
 import { isThreefoldRepetition } from '../core/repetition';
-import { BitwiseNumber } from '../bitwise/number';
 import { Bitboard } from '../bitwise/types';
 import {
   DraughtsEngine,
@@ -9,13 +13,7 @@ import {
   DraughtsEngineStrategy,
   DraughtsPlayer,
 } from '../core/engine';
-import {
-  FlyingKingsBoard,
-  fromSquares,
-  getHigh,
-  getLow,
-  overlaps,
-} from './board';
+import { FlyingKingsBoard, fromSquares } from './board';
 import {
   FlyingKingsCaptureRules,
   FlyingKingsMoveGenerator,
@@ -176,11 +174,4 @@ export function createFlyingKingsStrategy<TBitboard extends Bitboard>(
       (getHigh(bitboard) & ~getHigh(from)) | getHigh(to)
     );
   }
-}
-
-export function countPieces(bitboard: Bitboard): number {
-  return (
-    BitwiseNumber.cardinality(getLow(bitboard)) +
-    BitwiseNumber.cardinality(getHigh(bitboard))
-  );
 }

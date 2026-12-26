@@ -1,11 +1,11 @@
 import { createDraughts } from '../core/factory';
 import type { DraughtsGame1D } from '../core/game';
-import { createAdapter1D } from './adapter';
+import { createAdapter1D, DraughtsLayout } from '../core/adapter';
 import { EnglishDraughtsEngineFactory } from './engine';
 import { EnglishDraughtsBitSquare as S } from './utils';
 
 /** The bitboard of each position */
-export const ENGLISH_DRAUGHTS_LAYOUT = [
+const POSITIONS = [
   S[11],
   S[5],
   S[31],
@@ -40,15 +40,18 @@ export const ENGLISH_DRAUGHTS_LAYOUT = [
   S[0],
 ];
 
-export const EnglishDraughtsAdapter1D = createAdapter1D(
-  ENGLISH_DRAUGHTS_LAYOUT,
-  false
-);
+export const EnglishDraughtsLayout: DraughtsLayout<number> = {
+  size: 8,
+  squares: POSITIONS,
+  create: (low) => low >>> 0,
+};
+
+export const EnglishDraughtsAdapter1D = createAdapter1D(EnglishDraughtsLayout);
 
 export type EnglishDraughtsGame = DraughtsGame1D<number>;
 
 export const EnglishDraughts = createDraughts(
-  EnglishDraughtsEngineFactory.setup,
+  EnglishDraughtsEngineFactory,
   EnglishDraughtsAdapter1D,
   { gameType: 21 }
 );

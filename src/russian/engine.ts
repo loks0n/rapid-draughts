@@ -1,11 +1,11 @@
-import { withDefaults } from '../core/utils';
+import { countPieces } from '../bitwise/bitboard';
+import { createEngineFactory } from '../core/factory';
 import {
   DraughtsEngine,
   DraughtsEngineBoard,
   DraughtsEngineData,
 } from '../core/engine';
 import {
-  countPieces,
   createFlyingKingsStart,
   createFlyingKingsStrategy,
 } from '../flying-kings/engine';
@@ -73,16 +73,7 @@ export const RussianDraughtsStrategy = createFlyingKingsStrategy(
   }
 );
 
-export const RussianDraughtsEngineFactory = {
-  /**
-   * Set up a Russian Draughts engine with optional data
-   * @param data Optional data for the engine
-   * @returns A Russian Draughts engine instance
-   */
-  setup(data?: Partial<RussianDraughtsEngineData>): RussianDraughtsEngine {
-    return new DraughtsEngine(
-      withDefaults(RussianDraughtsStart, data),
-      RussianDraughtsStrategy
-    );
-  },
-};
+export const RussianDraughtsEngineFactory = createEngineFactory(
+  RussianDraughtsStart,
+  RussianDraughtsStrategy
+);

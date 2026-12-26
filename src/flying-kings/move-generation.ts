@@ -1,3 +1,4 @@
+import { getHigh, getLow, getLowestBit, isBitSet } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
 import {
   DraughtsEngineData,
@@ -5,15 +6,7 @@ import {
   DraughtsPlayer,
   NO_INTERMEDIATES,
 } from '../core/engine';
-import {
-  Direction,
-  FlyingKingsBoard,
-  getHigh,
-  getLow,
-  getLowestBit,
-  hasSquare,
-  Ray,
-} from './board';
+import { Direction, FlyingKingsBoard, hasSquare, Ray } from './board';
 
 export type FlyingKingsCaptureRules = {
   /** Whether only the captures that take the most pieces are legal */
@@ -180,7 +173,7 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
       const origin = offset + getLowestBit(bits);
       for (const ray of rays[origin]) {
         for (const destination of ray) {
-          if (!isSet(this.emptyLow, this.emptyHigh, destination)) break;
+          if (!isBitSet(this.emptyLow, this.emptyHigh, destination)) break;
           moves.push({
             origin: squares[origin],
             destination: squares[destination],
@@ -237,7 +230,7 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
       let landsAsKing = isKing;
       for (let index = overIndex + 1; index < ray.length; index++) {
         const landing = ray[index];
-        if (!isSet(this.emptyLow, this.emptyHigh, landing)) break;
+        if (!isBitSet(this.emptyLow, this.emptyHigh, landing)) break;
 
         landsAsKing ||= this.isCrowned(landing);
         this.route.push(squares[landing]);
@@ -278,7 +271,7 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
     if (isKing) {
       while (
         index < ray.length &&
-        isSet(this.emptyLow, this.emptyHigh, ray[index])
+        isBitSet(this.emptyLow, this.emptyHigh, ray[index])
       ) {
         index++;
       }
@@ -286,12 +279,12 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
 
     // The last square of a ray has no square behind it to land on
     return index < ray.length - 1 &&
-      isSet(
+      isBitSet(
         this.opponentLow & ~takenLow,
         this.opponentHigh & ~takenHigh,
         ray[index]
       ) &&
-      isSet(this.emptyLow, this.emptyHigh, ray[index + 1])
+      isBitSet(this.emptyLow, this.emptyHigh, ray[index + 1])
       ? index
       : -1;
   }
@@ -339,12 +332,6 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
       intermediates: count > 1 ? this.route.slice() : NO_INTERMEDIATES,
     });
   }
-}
-
-/** Whether a square is set in a bitboard, given as its low and high bits */
-function isSet(low: number, high: number, square: number): boolean {
-  // Shifts only use the lowest five bits of the distance
-  return (((square < 32 ? low : high) >>> square) & 1) === 1;
 }
 
 /**
