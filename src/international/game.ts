@@ -49,10 +49,9 @@ export const InternationalDraughtsAdapter1D: DraughtsAdapter1D<Long> = {
     return {
       origin: toBitSquare(move.origin, 'origin'),
       destination: toBitSquare(move.destination, 'destination'),
-      captures: Bitwise.or(
-        Mask.EMPTY,
-        ...move.captures.map((capture) => toBitSquare(capture, 'capture'))
-      ),
+      captures: move.captures
+        .map((capture) => toBitSquare(capture, 'capture'))
+        .reduce((a, b) => Bitwise.or(a, b), Mask.EMPTY),
     };
   },
 

@@ -1,9 +1,8 @@
-import { BitwiseNumber } from '../bitwise/number';
 import type {
   DraughtsEngineData,
   DraughtsEngineStrategy,
 } from '../core/engine';
-import { DraughtsEngine, DraughtsPlayer, DraughtsStatus } from '../core/engine';
+import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
 import Mask from '../english/mask';
 import { EnglishDraughtsEngineStrategy } from '../english/engine';
 import { ItalianDraughtsMoveGeneratorFactory } from './move-generation';
@@ -28,27 +27,14 @@ export const ItalianDraughtsEngineDefaultData: ItalianDraughtsEngineData = {
 export const ItalianDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
   ...EnglishDraughtsEngineStrategy,
 
-  status(engine: ItalianDraughtsEngine) {
-    if (engine.moves.length === 0) {
-      return engine.data.player === DraughtsPlayer.LIGHT
-        ? DraughtsStatus.DARK_WON
-        : DraughtsStatus.LIGHT_WON;
-    }
-
-    const { board, stats } = engine.data;
-    const bothHaveKing =
-      BitwiseNumber.and(board.light, board.king) !== 0 &&
-      BitwiseNumber.and(board.dark, board.king) !== 0;
-
-    if (
-      bothHaveKing &&
-      stats.sinceCapture >= 80 &&
-      stats.sinceNonKingAdvance >= 80
-    ) {
-      return DraughtsStatus.DRAW;
-    }
-
-    return DraughtsStatus.PLAYING;
+  isDraw(engine: ItalianDraughtsEngine) {
+    const { light, dark, king } = engine.data.board;
+    // Moves are only counted while both players have a king
+    return (
+      (light & king) !== 0 &&
+      (dark & king) !== 0 &&
+      EnglishDraughtsEngineStrategy.isDraw(engine)
+    );
   },
 
   moves(engine: ItalianDraughtsEngine) {

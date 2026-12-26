@@ -26,7 +26,7 @@ export const evaluate: SearchEvaluationFunction<number> = (
 ) => {
   const status = engine.status;
   if (status !== DraughtsStatus.PLAYING) {
-    if (status === DraughtsStatus.DRAW) return Number.NEGATIVE_INFINITY;
+    if (status === DraughtsStatus.DRAW) return 0;
     return engine.data.player === statusToPlayer[status]
       ? Number.POSITIVE_INFINITY
       : Number.NEGATIVE_INFINITY;

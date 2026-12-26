@@ -2,8 +2,8 @@ export type Long = Uint32Array;
 export type Bitboard = number | Long;
 
 export interface IBitwiseOps<TBitboard extends Bitboard> {
-  and(...args: TBitboard[]): TBitboard;
-  or(...args: TBitboard[]): TBitboard;
+  and(a: TBitboard, b: TBitboard): TBitboard;
+  or(a: TBitboard, b: TBitboard): TBitboard;
   xor(a: TBitboard, b: TBitboard): TBitboard;
   not(a: TBitboard): TBitboard;
   rotLeft(a: TBitboard, shift: number): TBitboard;
