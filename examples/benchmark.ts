@@ -12,6 +12,10 @@ import {
   ItalianDraughts,
   ItalianDraughtsComputerFactory,
 } from '../src/italian';
+import {
+  RussianDraughts,
+  RussianDraughtsComputerFactory,
+} from '../src/russian';
 
 // Benchmark configuration
 const ITERATIONS = 20;
@@ -103,6 +107,13 @@ const benchmarks = {
     });
     return async () => {
       await computer(InternationalDraughts.setup());
+      return 1;
+    };
+  },
+  'Russian Alpha-Beta (depth 5)': () => {
+    const computer = RussianDraughtsComputerFactory.alphaBeta({ maxDepth: 5 });
+    return async () => {
+      await computer(RussianDraughts.setup());
       return 1;
     };
   },

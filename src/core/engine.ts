@@ -45,6 +45,8 @@ export type DraughtsEngineData<TBitboard extends Bitboard> = {
     sinceNonKingAdvance: number;
     /** Plies since the current drawish endgame arose, for variants with endgame move limits */
     sinceEndgame?: number;
+    /** Plies since a lone king took the main road, for variants with that limit */
+    sinceMainRoad?: number;
     /** Positions since the last irreversible move, for variants with a repetition rule */
     positions?: readonly string[];
   };

@@ -1,3 +1,4 @@
+import { withDefaults } from '../core/utils';
 import { BitwiseNumber } from '../bitwise/number';
 import type {
   DraughtsEngineData,
@@ -117,7 +118,7 @@ export const EnglishDraughtsEngineFactory = {
    */
   setup(data?: Partial<EnglishDraughtsEngineData>): EnglishDraughtsEngine {
     return new DraughtsEngine(
-      { ...EnglishDraughtsEngineDefaultData, ...data },
+      withDefaults(EnglishDraughtsEngineDefaultData, data),
       EnglishDraughtsEngineStrategy
     );
   },

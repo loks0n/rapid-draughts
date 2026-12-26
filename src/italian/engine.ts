@@ -1,3 +1,4 @@
+import { withDefaults } from '../core/utils';
 import type {
   DraughtsEngineData,
   DraughtsEngineStrategy,
@@ -52,7 +53,7 @@ export const ItalianDraughtsEngineFactory = {
    */
   setup(data?: Partial<ItalianDraughtsEngineData>): ItalianDraughtsEngine {
     return new DraughtsEngine(
-      { ...ItalianDraughtsEngineDefaultData, ...data },
+      withDefaults(ItalianDraughtsEngineDefaultData, data),
       ItalianDraughtsEngineStrategy
     );
   },

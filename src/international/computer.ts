@@ -3,64 +3,16 @@ import { alphaBeta, AlphaBetaOptions } from '../computer/alpha-beta';
 import {
   DraughtsComputer,
   DraughtsComputerFactory,
-  SearchEvaluationFunction,
 } from '../computer/computer';
 import { random } from '../computer/random';
-import { DraughtsEngine, DraughtsPlayer, DraughtsStatus } from '../core/engine';
-import { InternationalDraughtsAdapter1D } from './game';
-import { toFile, toRank } from '../flying-kings/board';
+import { createFlyingKingsEvaluation } from '../flying-kings/computer';
 import { InternationalDraughtsBoard } from './board';
-import { hasSquare, toSquares } from './utils';
+import { InternationalDraughtsAdapter1D } from './game';
 
-const MAN_WEIGHT = 100;
-const KING_WEIGHT = 300;
-const ADVANCE_WEIGHT = 2;
-const BACK_RANK_WEIGHT = 8;
-const CENTER_WEIGHT = 4;
-
-/**
- * Evaluation function for the International Draughts game
- *
- * @param {DraughtsEngine<Long>} engine - The game engine
- * @returns {number} - Evaluation score for the player to move
- */
-export const evaluate: SearchEvaluationFunction<Long> = (
-  engine: DraughtsEngine<Long>
-) => {
-  const { status } = engine;
-  if (status === DraughtsStatus.DRAW) return 0;
-  // The game is only won when the player to move has no moves left
-  if (status !== DraughtsStatus.PLAYING) return Number.NEGATIVE_INFINITY;
-
-  const { player, board } = engine.data;
-  const score =
-    evaluatePieces(board.light, board.king, DraughtsPlayer.LIGHT) -
-    evaluatePieces(board.dark, board.king, DraughtsPlayer.DARK);
-  return player === DraughtsPlayer.LIGHT ? score : -score;
-};
-
-function evaluatePieces(
-  pieces: Long,
-  king: Long,
-  player: DraughtsPlayer
-): number {
-  let score = 0;
-  for (const square of toSquares(pieces)) {
-    if (hasSquare(king, square)) {
-      score += KING_WEIGHT;
-      continue;
-    }
-
-    const rank = toRank(InternationalDraughtsBoard.size, square);
-    const file = toFile(InternationalDraughtsBoard.size, square);
-    const advance = player === DraughtsPlayer.LIGHT ? 9 - rank : rank;
-
-    score += MAN_WEIGHT + advance * ADVANCE_WEIGHT;
-    if (advance === 0) score += BACK_RANK_WEIGHT;
-    if (file >= 3 && file <= 6) score += CENTER_WEIGHT;
-  }
-  return score;
-}
+/** Evaluation function for the International Draughts game */
+export const evaluate = createFlyingKingsEvaluation<Long>(
+  InternationalDraughtsBoard.size
+);
 
 export type InternationalDraughtsComputer = DraughtsComputer<Long>;
 

@@ -29,7 +29,9 @@
     "bitboard",
     "english draughts",
     "international draughts",
-    "italian draughts"
+    "italian draughts",
+    "russian draughts",
+    "shashki"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -54,6 +56,11 @@
       "types": "./dist/italian.d.ts",
       "import": "./dist/italian.js",
       "require": "./dist/italian.cjs"
+    },
+    "./russian": {
+      "types": "./dist/russian.d.ts",
+      "import": "./dist/russian.js",
+      "require": "./dist/russian.cjs"
     }
   },
   "typesVersions": {
@@ -69,6 +76,9 @@
       ],
       "italian": [
         "./dist/italian.d.ts"
+      ],
+      "russian": [
+        "./dist/russian.d.ts"
       ]
     }
   },

@@ -8,6 +8,8 @@ import { EnglishDraughtsBitSquare as S } from '../english/utils';
 import { evaluate as evaluateInternational } from '../international/computer';
 import { InternationalDraughtsEngineFactory } from '../international/engine';
 import { ItalianDraughtsEngineFactory } from '../italian/engine';
+import { evaluate as evaluateRussian } from '../russian/computer';
+import { RussianDraughtsEngineFactory } from '../russian/engine';
 import { alphaBeta } from './alpha-beta';
 import { SearchEvaluationFunction } from './computer';
 
@@ -78,6 +80,13 @@ describe('alpha-beta finds the same score as minimax', () => {
       () => InternationalDraughtsEngineFactory.setup(),
       evaluateInternational,
       2
+    ));
+
+  test('russian', () =>
+    assertFindsBestMoves(
+      () => RussianDraughtsEngineFactory.setup(),
+      evaluateRussian,
+      3
     ));
 });
 

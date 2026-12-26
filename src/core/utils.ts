@@ -1,6 +1,10 @@
 import { equalBitboards } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
-import { DraughtsEngineMoveInput, DraughtsPlayer } from './engine';
+import {
+  DraughtsEngineData,
+  DraughtsEngineMoveInput,
+  DraughtsPlayer,
+} from './engine';
 import { DraughtsBoard1D } from './game';
 
 /** Whether two moves have the same outcome, whichever route they take */
@@ -52,4 +56,16 @@ export function formatBoard(board: DraughtsBoard1D) {
   }
 
   return str;
+}
+
+/** Fills in missing engine data. The stats are copied, so games never share them. */
+export function withDefaults<TBitboard extends Bitboard>(
+  defaults: DraughtsEngineData<TBitboard>,
+  data?: Partial<DraughtsEngineData<TBitboard>>
+): DraughtsEngineData<TBitboard> {
+  return {
+    ...defaults,
+    ...data,
+    stats: { ...defaults.stats, ...data?.stats },
+  };
 }
