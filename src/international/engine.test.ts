@@ -17,7 +17,7 @@ function notation(game: InternationalDraughtsGame): string[] {
   return game.moves
     .map(({ origin, destination, captures }) =>
       captures.length > 0
-        ? `${origin + 1}x${destination + 1}(${captures.map((c) => c + 1)})`
+        ? `${origin + 1}x${destination + 1}(${captures.map((c) => c + 1).join()})`
         : `${origin + 1}-${destination + 1}`
     )
     .sort();
@@ -58,7 +58,7 @@ describe('perft', () => {
       'B:W6,9,10,11,20,21,22,23,30,K31,33,37,41,42,43,44,46:BK17,K24',
       [14, 55, 1168, 5432, 87195],
     ],
-  ])('%s position', (_, fen, expected) => {
+  ])('%s position', (_name, fen, expected) => {
     const game = fen ? fromFen(fen) : InternationalDraughts.setup();
     assert.deepEqual(
       expected.map((_, index) => perft(game.engine, index + 1)),

@@ -57,10 +57,10 @@ export function createAdapter1D<TBitboard extends Bitboard>({
     return square;
   };
 
-  const toBitboard = (positions: readonly number[], name = 'position') => {
+  const toBitboard = (list: readonly number[], name = 'position') => {
     let low = 0;
     let high = 0;
-    for (const position of positions) {
+    for (const position of list) {
       const square = toSquare(position, name);
       low |= getLow(square);
       high |= getHigh(square);
@@ -69,7 +69,7 @@ export function createAdapter1D<TBitboard extends Bitboard>({
   };
 
   return {
-    toBitboard: (positions) => toBitboard(positions),
+    toBitboard: (list) => toBitboard(list),
 
     toMove1D: ({ origin, destination, captures, intermediates }) => ({
       origin: toPosition(origin, 'origin'),

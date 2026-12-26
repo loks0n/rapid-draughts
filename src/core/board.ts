@@ -34,9 +34,8 @@ export function createBoardFactory(
   );
   const createSquares = (player?: DraughtsPlayer, king = false) => {
     const piece = player && Object.freeze({ player, king });
-    return positions.map(
-      (position): DraughtsDarkSquare1D =>
-        Object.freeze({ dark: true, position, piece })
+    return positions.map((position): DraughtsDarkSquare1D =>
+      Object.freeze({ dark: true, position, piece })
     );
   };
 
@@ -52,8 +51,9 @@ export function createBoardFactory(
     return position * 2 + ((rank % 2 === 0) === startsDark ? 0 : 1);
   });
 
-  const emptyBoard = new Array<DraughtsBoard1D[number]>(size * size).fill(
-    LIGHT_SQUARE
+  const emptyBoard = Array.from(
+    { length: size * size },
+    (): DraughtsBoard1D[number] => LIGHT_SQUARE
   );
   for (const position of positions) {
     emptyBoard[indexes[position]] = empty[position];
