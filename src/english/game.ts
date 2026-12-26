@@ -1,7 +1,7 @@
+import { createDraughts } from '../core/factory';
 import { BitwiseNumber } from '../bitwise/number';
 import {
   DraughtsEngineBoard,
-  DraughtsEngineData,
   DraughtsEngineMove,
   DraughtsEngineMoveInput,
   DraughtsPlayer,
@@ -12,7 +12,6 @@ import {
   DraughtsMove1D,
   DraughtsMoveInput1D,
   DraughtsGame1D,
-  DraughtsGameHistory1D,
 } from '../core/game';
 import { EnglishDraughtsEngineFactory } from './engine';
 
@@ -57,57 +56,50 @@ const SQUARE_TO_REF: Map<number | undefined, number | undefined> = new Map(
   ENGLISH_DRAUGHTS_LAYOUT.map((square, squareIndex) => [square, squareIndex])
 );
 
+function toPosition(square: number, name: string): number {
+  const position = SQUARE_TO_REF.get(square);
+  if (position === undefined)
+    throw new Error(`invalid move ${name}: ${square}`);
+  return position;
+}
+
+function toSquare(position: number, name: string): number {
+  const square = ENGLISH_DRAUGHTS_LAYOUT[position];
+  if (square === undefined)
+    throw new Error(`invalid move ${name}: ${position}`);
+  return square;
+}
+
 export const EnglishDraughtsAdapter1D: DraughtsAdapter1D<number> = {
   toMove1D(engineMove: DraughtsEngineMove<number>): DraughtsMove1D {
-    const origin = SQUARE_TO_REF.get(engineMove.origin);
-    if (origin === undefined)
-      throw new Error(`invalid move origin: ${engineMove.origin}`);
-
-    const destination = SQUARE_TO_REF.get(engineMove.destination);
-    if (destination === undefined)
-      throw new Error(`invalid move destination: ${engineMove.destination}`);
-
-    const captures = [];
-    for (const capture of BitwiseNumber.decompose(engineMove.captures)) {
-      const captureRef = SQUARE_TO_REF.get(capture);
-      if (captureRef !== undefined) captures.push(captureRef);
-    }
-
-    const intermediates = engineMove.intermediates.map((square) => {
-      const position = SQUARE_TO_REF.get(square);
-      if (position === undefined)
-        throw new Error(`invalid move intermediate: ${square}`);
-      return position;
-    });
-
-    return { origin, destination, captures, intermediates };
+    return {
+      origin: toPosition(engineMove.origin, 'origin'),
+      destination: toPosition(engineMove.destination, 'destination'),
+      captures: BitwiseNumber.decompose(engineMove.captures).map((square) =>
+        toPosition(square, 'capture')
+      ),
+      intermediates: engineMove.intermediates.map((square) =>
+        toPosition(square, 'intermediate')
+      ),
+    };
   },
 
-  toEngineMove(
-    adapterMove: DraughtsMoveInput1D
-  ): DraughtsEngineMoveInput<number> {
-    const origin = ENGLISH_DRAUGHTS_LAYOUT[adapterMove.origin];
-    if (origin === undefined)
-      throw new Error(`invalid move origin: ${adapterMove.origin}`);
+  toEngineMove(move: DraughtsMoveInput1D): DraughtsEngineMoveInput<number> {
+    return {
+      origin: toSquare(move.origin, 'origin'),
+      destination: toSquare(move.destination, 'destination'),
+      captures: EnglishDraughtsAdapter1D.toBitboard(move.captures),
+      intermediates: move.intermediates?.map((position) =>
+        toSquare(position, 'intermediate')
+      ),
+    };
+  },
 
-    const destination = ENGLISH_DRAUGHTS_LAYOUT[adapterMove.destination];
-    if (destination === undefined)
-      throw new Error(`invalid move destination: ${adapterMove.destination}`);
-
-    let captures = 0;
-    for (const capture of adapterMove.captures) {
-      const square = ENGLISH_DRAUGHTS_LAYOUT[capture];
-      if (square === undefined)
-        throw new Error(`invalid move capture: ${capture}`);
-      captures |= square;
-    }
-    const intermediates = adapterMove.intermediates?.map((position) => {
-      const square = ENGLISH_DRAUGHTS_LAYOUT[position];
-      if (square === undefined)
-        throw new Error(`invalid move intermediate: ${position}`);
-      return square;
-    });
-    return { origin, destination, captures, intermediates };
+  toBitboard(positions: readonly number[]): number {
+    return positions.reduce(
+      (bitboard, position) => (bitboard | toSquare(position, 'position')) >>> 0,
+      0
+    );
   },
 
   toBoard1D(engineBoard: DraughtsEngineBoard<number>): DraughtsBoard1D {
@@ -150,22 +142,8 @@ export const EnglishDraughtsAdapter1D: DraughtsAdapter1D<number> = {
 
 export type EnglishDraughtsGame = DraughtsGame1D<number>;
 
-export const EnglishDraughts = {
-  /**
-   * Sets up a new English Draughts game
-   * @param data Optional data to initialize the game engine
-   * @param history Optional history to initialize the game
-   * @returns The new English Draughts game
-   */
-  setup(
-    data?: Partial<DraughtsEngineData<number>>,
-    history?: Partial<DraughtsGameHistory1D>
-  ): EnglishDraughtsGame {
-    const engine = EnglishDraughtsEngineFactory.setup(data);
-    return new DraughtsGame1D(
-      engine,
-      { moves: [], boards: [], ...history },
-      EnglishDraughtsAdapter1D
-    );
-  },
-};
+export const EnglishDraughts = createDraughts(
+  EnglishDraughtsEngineFactory.setup,
+  EnglishDraughtsAdapter1D,
+  { gameType: 21 }
+);

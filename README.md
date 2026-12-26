@@ -79,6 +79,22 @@ console.log(`ended after ${draughts.history.moves.length} moves`);
 
 Use `intermediates` to draw a multiple capture step by step. You can leave it out when you play a move. If the same pieces can be taken by more than one route, only one of them is listed.
 
+### FEN and PDN
+
+Every variant can start from a position in [FEN](https://pdn.fmjd.org/fen.html), or replay a game in [PDN](https://pdn.fmjd.org/):
+
+```typescript
+const position = Draughts.setupFromFEN('B:W18,24,27,28,K10,K15:B12,16,20,K22,K25,K29');
+console.log(position.fen);
+
+const game = Draughts.setupFromPDN('1. 11-15 23-19 2. 8-11 22-17');
+console.log(game.history.moves);
+```
+
+- Both throw an error if the input is invalid.
+- PDN with a `FEN` tag starts from that position. If there are several games, only the first is read.
+- Russian draughts uses squares like `c3`, but reads numbers too.
+
 ### International draughts (10x10)
 
 International draughts has the same API, exported from `rapid-draughts/international`:

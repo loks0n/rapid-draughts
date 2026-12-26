@@ -1,9 +1,8 @@
-import { DraughtsEngineData } from '../core/engine';
+import { createDraughts } from '../core/factory';
 import {
   DraughtsBoard1D,
   DraughtsAdapter1D,
   DraughtsGame1D,
-  DraughtsGameHistory1D,
 } from '../core/game';
 import { EnglishDraughtsAdapter1D } from '../english/game';
 import { ItalianDraughtsEngineFactory } from './engine';
@@ -37,6 +36,10 @@ export const ItalianDraughtsAdapter1D: DraughtsAdapter1D<number> = {
     });
   },
 
+  toBitboard(positions) {
+    return EnglishDraughtsAdapter1D.toBitboard(positions.map(mirrorPosition));
+  },
+
   toBoard1D(engineBoard) {
     const board = EnglishDraughtsAdapter1D.toBoard1D(engineBoard);
     const mirrored: DraughtsBoard1D = [];
@@ -56,22 +59,8 @@ export const ItalianDraughtsAdapter1D: DraughtsAdapter1D<number> = {
 
 export type ItalianDraughtsGame = DraughtsGame1D<number>;
 
-export const ItalianDraughts = {
-  /**
-   * Sets up a new Italian Draughts game
-   * @param data Optional data to initialize the game engine
-   * @param history Optional history to initialize the game
-   * @returns The new Italian Draughts game
-   */
-  setup(
-    data?: Partial<DraughtsEngineData<number>>,
-    history?: Partial<DraughtsGameHistory1D>
-  ): ItalianDraughtsGame {
-    const engine = ItalianDraughtsEngineFactory.setup(data);
-    return new DraughtsGame1D(
-      engine,
-      { moves: [], boards: [], ...history },
-      ItalianDraughtsAdapter1D
-    );
-  },
-};
+export const ItalianDraughts = createDraughts(
+  ItalianDraughtsEngineFactory.setup,
+  ItalianDraughtsAdapter1D,
+  { gameType: 22 }
+);

@@ -109,7 +109,7 @@ export const EnglishDraughtsComputerFactory = {
    * @returns {EnglishDraughtsComputer} - A computer opponent with an alpha-beta pruning strategy
    */
   alphaBeta(
-    options: Partial<AlphaBetaOptions<number>>
+    options: Partial<AlphaBetaOptions<number>> = {}
   ): EnglishDraughtsComputer {
     const withDefaultOptions: AlphaBetaOptions<number> = {
       maxDepth: options.maxDepth ?? 4,
