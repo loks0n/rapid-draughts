@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798243376870,
+  "lastUpdate": 1798251834004,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -157,6 +157,60 @@ window.BENCHMARK_DATA = {
             "name": "Alpha-Beta (depth 7)",
             "value": 110.50454899999977,
             "range": "3.9954859999998007",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "22452787+loks0n@users.noreply.github.com",
+            "name": "Luke B. Silver",
+            "username": "loks0n"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f265dad2376531a98847962cf2a9407deea30e1d",
+          "message": "Merge pull request #13 from loks0n/claude/trusting-shannon-63q40x\n\nfeat: add international draughts (10x10)",
+          "timestamp": "2026-12-26T02:23:11Z",
+          "tree_id": "bf8e54519fde27b167b31a613f150defe49ae356",
+          "url": "https://github.com/loks0n/rapid-draughts/commit/f265dad2376531a98847962cf2a9407deea30e1d"
+        },
+        "date": 1798251833755,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.037581000000045606,
+            "range": "0.6419730000000072",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 1.7999210000000403,
+            "range": "5.479201000000103",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 3.187499000000116,
+            "range": "9.24102599999992",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 13.03513799999996,
+            "range": "0.46836899999993875",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 142.34606500000018,
+            "range": "9.310006999999132",
             "unit": "ms"
           }
         ]
