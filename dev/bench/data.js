@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1742401545783,
+  "lastUpdate": 1798243376870,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -108,6 +108,56 @@ window.BENCHMARK_DATA = {
             "value": 141.70403799999985,
             "unit": "ms",
             "range": 4.40721799999983
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "committer": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "id": "4842e49243863405ee51445c6f6a23c709895f9e",
+          "message": "feat: add international draughts (10x10)",
+          "timestamp": "2026-08-15T22:55:37Z",
+          "url": "https://github.com/loks0n/rapid-draughts/pull/13/commits/4842e49243863405ee51445c6f6a23c709895f9e"
+        },
+        "date": 1798243376482,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.029840999999919404,
+            "range": "0.5241750000000138",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 1.175867999999923,
+            "range": "5.729573999999843",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 1.5815800000000309,
+            "range": "4.433810999999878",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 10.151108000000022,
+            "range": "0.5962859999999637",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 110.50454899999977,
+            "range": "3.9954859999998007",
+            "unit": "ms"
           }
         ]
       }
