@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798254314617,
+  "lastUpdate": 1798254368426,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -843,6 +843,78 @@ window.BENCHMARK_DATA = {
             "name": "Russian Alpha-Beta (depth 5)",
             "value": 3.7395409999999174,
             "range": "2.167662000000064",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "22452787+loks0n@users.noreply.github.com",
+            "name": "Luke B. Silver",
+            "username": "loks0n"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "607cb4f20ea1575d8a0ad9d0bb0411b245bfb727",
+          "message": "Merge pull request #18 from loks0n/claude/trusting-shannon-63q40x\n\nfeat: add russian draughts",
+          "timestamp": "2026-12-26T03:05:29Z",
+          "tree_id": "859cb1c2a55a5caa7004fdf7067b6c7127bf452c",
+          "url": "https://github.com/loks0n/rapid-draughts/commit/607cb4f20ea1575d8a0ad9d0bb0411b245bfb727"
+        },
+        "date": 1798254367943,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.029295000000047366,
+            "range": "0.5955840000001444",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 1.30036199999995,
+            "range": "1.9121259999999438",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 0.7481189999998605,
+            "range": "1.0258090000002085",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 2.374231000000009,
+            "range": "1.586556999999857",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 7.222327000000178,
+            "range": "3.1623639999997977",
+            "unit": "ms"
+          },
+          {
+            "name": "Italian Alpha-Beta (depth 5)",
+            "value": 10.600754999999936,
+            "range": "6.412453000000141",
+            "unit": "ms"
+          },
+          {
+            "name": "International Alpha-Beta (depth 5)",
+            "value": 21.93053400000008,
+            "range": "2.480489000000034",
+            "unit": "ms"
+          },
+          {
+            "name": "Russian Alpha-Beta (depth 5)",
+            "value": 5.828759999999875,
+            "range": "3.027270999999928",
             "unit": "ms"
           }
         ]
