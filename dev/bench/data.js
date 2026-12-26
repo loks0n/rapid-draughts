@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798251990422,
+  "lastUpdate": 1798252126901,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -311,6 +311,56 @@ window.BENCHMARK_DATA = {
             "name": "Alpha-Beta (depth 7)",
             "value": 79.53172799999993,
             "range": "9.849463000000242",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "committer": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "id": "d6ebcaf7ccf85d18d3dc490ef1b635504e753866",
+          "message": "fix: english draw counter and shared history",
+          "timestamp": "2026-08-15T22:55:37Z",
+          "url": "https://github.com/loks0n/rapid-draughts/pull/14/commits/d6ebcaf7ccf85d18d3dc490ef1b635504e753866"
+        },
+        "date": 1798252126557,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.03187900000011723,
+            "range": "0.6673289999998815",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 0.9605180000000928,
+            "range": "2.728637999999819",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 3.6176419999999325,
+            "range": "3.5914130000001023",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 12.79695599999991,
+            "range": "0.4622159999998985",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 139.5750619999999,
+            "range": "2.8144280000005892",
             "unit": "ms"
           }
         ]
