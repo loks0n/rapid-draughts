@@ -1,310 +1,174 @@
 import { BitwiseNumber } from '../bitwise/number';
-import { DraughtsEngineMove, DraughtsPlayer } from '../core/engine';
+import {
+  DraughtsEngineMove,
+  DraughtsPlayer,
+  NO_INTERMEDIATES,
+} from '../core/engine';
 import { compareMove } from '../core/utils';
 import { EnglishDraughtsEngine } from './engine';
 import Mask from './mask';
 
 export type EnglishDraughtsBoardIntermediates = {
+  /** Own pieces that move up the board */
   forward: number;
+  /** Own pieces that move down the board */
   backward: number;
   opponent: number;
   empty: number;
 };
 
+/** A complete capture, with the pieces in the order they are taken */
+export type JumpChain = DraughtsEngineMove<number> & {
+  readonly orderedCaptures: readonly number[];
+};
+
+type Direction = {
+  /** The squares that have a neighbour in this direction */
+  readonly mask: number;
+  /** The left rotation that moves a piece one square in this direction */
+  readonly shift: number;
+};
+
+const FORWARD: readonly Direction[] = [
+  { mask: Mask.FORWARD_LEFT, shift: 7 },
+  { mask: Mask.FORWARD_RIGHT, shift: 1 },
+];
+const BACKWARD: readonly Direction[] = [
+  { mask: Mask.BACKWARD_LEFT, shift: 31 },
+  { mask: Mask.BACKWARD_RIGHT, shift: 25 },
+];
+const BOTH = [...FORWARD, ...BACKWARD];
+
+const { rotLeft, rotRight } = BitwiseNumber;
+
 export class EnglishDraughtsMoveGenerator {
-  private intermediates: EnglishDraughtsBoardIntermediates;
+  private readonly forward: number;
+  private readonly backward: number;
+  private readonly opponent: number;
+  private readonly empty: number;
 
   constructor(intermediates: EnglishDraughtsBoardIntermediates) {
-    this.intermediates = intermediates;
+    this.forward = intermediates.forward;
+    this.backward = intermediates.backward;
+    this.opponent = intermediates.opponent;
+    this.empty = intermediates.empty;
   }
 
+  /** Returns the pieces that can capture */
   getJumpers(): number {
-    let capture = BitwiseNumber.and(
-      BitwiseNumber.rotRight(this.intermediates.empty, 7),
-      BitwiseNumber.and(this.intermediates.opponent, Mask.FORWARD_LEFT)
-    );
-    let jumpers = BitwiseNumber.and(
-      BitwiseNumber.rotRight(capture, 7),
-      BitwiseNumber.and(this.intermediates.forward, Mask.FORWARD_LEFT)
-    );
-
-    capture = BitwiseNumber.and(
-      BitwiseNumber.rotRight(this.intermediates.empty, 1),
-      BitwiseNumber.and(this.intermediates.opponent, Mask.FORWARD_RIGHT)
-    );
-    jumpers = BitwiseNumber.or(
-      jumpers,
-      BitwiseNumber.and(
-        BitwiseNumber.rotRight(capture, 1),
-        BitwiseNumber.and(this.intermediates.forward, Mask.FORWARD_RIGHT)
-      )
-    );
-
-    capture = BitwiseNumber.and(
-      BitwiseNumber.rotLeft(this.intermediates.empty, 1),
-      BitwiseNumber.and(this.intermediates.opponent, Mask.BACKWARD_LEFT)
-    );
-    jumpers = BitwiseNumber.or(
-      jumpers,
-      BitwiseNumber.and(
-        BitwiseNumber.rotLeft(capture, 1),
-        BitwiseNumber.and(this.intermediates.backward, Mask.BACKWARD_LEFT)
-      )
-    );
-
-    capture = BitwiseNumber.and(
-      BitwiseNumber.rotLeft(this.intermediates.empty, 7),
-      BitwiseNumber.and(this.intermediates.opponent, Mask.BACKWARD_RIGHT)
-    );
-    jumpers = BitwiseNumber.or(
-      jumpers,
-      BitwiseNumber.and(
-        BitwiseNumber.rotLeft(capture, 7),
-        BitwiseNumber.and(this.intermediates.backward, Mask.BACKWARD_RIGHT)
-      )
-    );
-
-    return jumpers;
+    let jumpers = 0;
+    for (const { mask, shift } of FORWARD) {
+      const captures = rotRight(this.empty, shift) & this.opponent & mask;
+      jumpers |= rotRight(captures, shift) & this.forward & mask;
+    }
+    for (const { mask, shift } of BACKWARD) {
+      const captures = rotRight(this.empty, shift) & this.opponent & mask;
+      jumpers |= rotRight(captures, shift) & this.backward & mask;
+    }
+    return jumpers >>> 0;
   }
 
+  /** Returns the pieces that can move without capturing */
   getMovers(): number {
     let movers = 0;
-
-    if (this.intermediates.forward) {
-      movers = BitwiseNumber.or(
-        movers,
-        BitwiseNumber.and(
-          BitwiseNumber.and(
-            BitwiseNumber.rotRight(this.intermediates.empty, 7),
-            this.intermediates.forward
-          ),
-          Mask.FORWARD_LEFT
-        )
-      );
-      movers = BitwiseNumber.or(
-        movers,
-        BitwiseNumber.and(
-          BitwiseNumber.and(
-            BitwiseNumber.rotRight(this.intermediates.empty, 1),
-            this.intermediates.forward
-          ),
-          Mask.FORWARD_RIGHT
-        )
-      );
+    for (const { mask, shift } of FORWARD) {
+      movers |= rotRight(this.empty, shift) & this.forward & mask;
     }
-    if (this.intermediates.backward) {
-      movers = BitwiseNumber.or(
-        movers,
-        BitwiseNumber.and(
-          BitwiseNumber.and(
-            BitwiseNumber.rotLeft(this.intermediates.empty, 1),
-            this.intermediates.backward
-          ),
-          Mask.BACKWARD_LEFT
-        )
-      );
-      movers = BitwiseNumber.or(
-        movers,
-        BitwiseNumber.and(
-          BitwiseNumber.and(
-            BitwiseNumber.rotLeft(this.intermediates.empty, 7),
-            this.intermediates.backward
-          ),
-          Mask.BACKWARD_RIGHT
-        )
-      );
+    for (const { mask, shift } of BACKWARD) {
+      movers |= rotRight(this.empty, shift) & this.backward & mask;
     }
-
-    return movers;
+    return movers >>> 0;
   }
 
   getMovesFromOrigin(origin: number): DraughtsEngineMove<number>[] {
     const moves: DraughtsEngineMove<number>[] = [];
-
-    if (BitwiseNumber.and(origin, this.intermediates.forward)) {
-      const d1 = BitwiseNumber.and(
-        BitwiseNumber.rotLeft(BitwiseNumber.and(origin, Mask.FORWARD_LEFT), 7),
-        this.intermediates.empty
-      );
-      if (d1) {
-        moves.push({ origin, destination: d1, captures: 0 });
-      }
-
-      const d2 = BitwiseNumber.and(
-        BitwiseNumber.rotLeft(BitwiseNumber.and(origin, Mask.FORWARD_RIGHT), 1),
-        this.intermediates.empty
-      );
-      if (d2) {
-        moves.push({ origin, destination: d2, captures: 0 });
-      }
+    for (const { mask, shift } of this.getDirections(origin)) {
+      const destination = (rotLeft(origin & mask, shift) & this.empty) >>> 0;
+      if (destination === 0) continue;
+      moves.push({
+        origin,
+        destination,
+        captures: 0,
+        intermediates: NO_INTERMEDIATES,
+      });
     }
-
-    if (BitwiseNumber.and(origin, this.intermediates.backward)) {
-      const d3 = BitwiseNumber.and(
-        BitwiseNumber.rotRight(
-          BitwiseNumber.and(origin, Mask.BACKWARD_LEFT),
-          1
-        ),
-        this.intermediates.empty
-      );
-      if (d3) {
-        moves.push({ origin, destination: d3, captures: 0 });
-      }
-
-      const d4 = BitwiseNumber.and(
-        BitwiseNumber.rotRight(
-          BitwiseNumber.and(origin, Mask.BACKWARD_RIGHT),
-          7
-        ),
-        this.intermediates.empty
-      );
-      if (d4) {
-        moves.push({ origin, destination: d4, captures: 0 });
-      }
-    }
-
     return moves;
   }
 
-  getJumpsFromOrigin(origin: number) {
+  getJumpsFromOrigin(origin: number): DraughtsEngineMove<number>[] {
+    return toEngineMoves(this.getJumpChains(origin));
+  }
+
+  /** Returns every route a piece can capture by, each as long as it can be */
+  getJumpChains(origin: number): JumpChain[] {
+    const directions = this.getDirections(origin);
     // The jumping piece can pass over, or land on, the square it came from
-    const board = new EnglishDraughtsMoveGenerator({
-      ...this.intermediates,
-      empty: BitwiseNumber.or(this.intermediates.empty, origin),
-    });
-    const searchStack = board.getSingleJumpFromOrigin(origin);
-    const moves: DraughtsEngineMove<number>[] = [];
+    const empty = this.empty | origin;
+    const chains: JumpChain[] = [];
+    const orderedCaptures: number[] = [];
+    const route: number[] = [];
 
-    while (searchStack.length > 0) {
-      const searchJump = searchStack.pop();
-      if (searchJump === undefined) break;
+    const search = (square: number, captures: number) => {
+      const opponent = this.opponent & ~captures;
+      let isComplete = true;
 
-      const nextBoard = board.applyUnfinishedCapture({
-        ...searchJump,
-        origin,
-      });
+      for (const { mask, shift } of directions) {
+        const capture = rotLeft(square & mask, shift) & opponent;
+        const landing = (rotLeft(capture & mask, shift) & empty) >>> 0;
+        if (landing === 0) continue;
 
-      const nextJumps = nextBoard.getSingleJumpFromOrigin(
-        searchJump.destination
-      );
+        isComplete = false;
+        orderedCaptures.push(capture >>> 0);
+        route.push(landing);
+        search(landing, captures | capture);
+        orderedCaptures.pop();
+        route.pop();
+      }
 
-      for (const nextJump of nextJumps) {
-        searchStack.push({
+      if (isComplete && captures !== 0) {
+        chains.push({
           origin,
-          destination: nextJump.destination,
-          captures: BitwiseNumber.or(searchJump.captures, nextJump.captures),
+          destination: square,
+          captures: captures >>> 0,
+          intermediates:
+            route.length > 1 ? route.slice(0, -1) : NO_INTERMEDIATES,
+          orderedCaptures: orderedCaptures.slice(),
         });
       }
+    };
+    search(origin, 0);
 
-      // Different routes can take the same pieces to the same square
-      if (
-        nextJumps.length === 0 &&
-        !moves.some((move) => compareMove(move, searchJump))
-      ) {
-        moves.push(searchJump);
-      }
-    }
-
-    return moves;
+    return chains;
   }
 
-  getSingleJumpFromOrigin(origin: number): DraughtsEngineMove<number>[] {
-    const moves: DraughtsEngineMove<number>[] = [];
-
-    if (BitwiseNumber.and(origin, this.intermediates.forward)) {
-      const c1 = BitwiseNumber.and(
-        BitwiseNumber.rotLeft(BitwiseNumber.and(origin, Mask.FORWARD_LEFT), 7),
-        this.intermediates.opponent
-      );
-      const d1 = BitwiseNumber.and(
-        BitwiseNumber.rotLeft(BitwiseNumber.and(c1, Mask.FORWARD_LEFT), 7),
-        this.intermediates.empty
-      );
-      if (d1) {
-        moves.push({ origin, destination: d1, captures: c1 });
-      }
-
-      const c2 = BitwiseNumber.and(
-        BitwiseNumber.rotLeft(BitwiseNumber.and(origin, Mask.FORWARD_RIGHT), 1),
-        this.intermediates.opponent
-      );
-      const d2 = BitwiseNumber.and(
-        BitwiseNumber.rotLeft(BitwiseNumber.and(c2, Mask.FORWARD_RIGHT), 1),
-        this.intermediates.empty
-      );
-      if (d2) {
-        moves.push({ origin, destination: d2, captures: c2 });
-      }
-    }
-
-    if (BitwiseNumber.and(origin, this.intermediates.backward)) {
-      const c3 = BitwiseNumber.and(
-        BitwiseNumber.rotRight(
-          BitwiseNumber.and(origin, Mask.BACKWARD_LEFT),
-          1
-        ),
-        this.intermediates.opponent
-      );
-      const d3 = BitwiseNumber.and(
-        BitwiseNumber.rotRight(BitwiseNumber.and(c3, Mask.BACKWARD_LEFT), 1),
-        this.intermediates.empty
-      );
-      if (d3) {
-        moves.push({ origin, destination: d3, captures: c3 });
-      }
-
-      const c4 = BitwiseNumber.and(
-        BitwiseNumber.rotRight(
-          BitwiseNumber.and(origin, Mask.BACKWARD_RIGHT),
-          7
-        ),
-        this.intermediates.opponent
-      );
-      const d4 = BitwiseNumber.and(
-        BitwiseNumber.rotRight(BitwiseNumber.and(c4, Mask.BACKWARD_RIGHT), 7),
-        this.intermediates.empty
-      );
-      if (d4) {
-        moves.push({ origin, destination: d4, captures: c4 });
-      }
-    }
-
-    return moves;
+  private getDirections(origin: number): readonly Direction[] {
+    if ((origin & this.forward) === 0) return BACKWARD;
+    return (origin & this.backward) === 0 ? FORWARD : BOTH;
   }
+}
 
-  applyUnfinishedCapture(
-    move: DraughtsEngineMove<number>
-  ): EnglishDraughtsMoveGenerator {
-    return new EnglishDraughtsMoveGenerator({
-      forward: BitwiseNumber.and(this.intermediates.forward, move.origin)
-        ? BitwiseNumber.or(this.intermediates.forward, move.destination)
-        : this.intermediates.forward,
-      backward: BitwiseNumber.and(this.intermediates.backward, move.origin)
-        ? BitwiseNumber.or(this.intermediates.backward, move.destination)
-        : this.intermediates.backward,
-      opponent: BitwiseNumber.and(
-        this.intermediates.opponent,
-        BitwiseNumber.not(move.captures)
-      ),
-      empty: this.intermediates.empty,
-    });
+/** Drops routes that take the same pieces to the same square as another */
+export function toEngineMoves(
+  chains: readonly JumpChain[]
+): DraughtsEngineMove<number>[] {
+  const moves: DraughtsEngineMove<number>[] = [];
+  for (const chain of chains) {
+    if (moves.some((move) => compareMove(move, chain))) continue;
+    const { origin, destination, captures, intermediates } = chain;
+    moves.push({ origin, destination, captures, intermediates });
   }
+  return moves;
 }
 
 export const EnglishDraughtsMoveGeneratorFactory = {
   fromEngine(engine: EnglishDraughtsEngine): EnglishDraughtsMoveGenerator {
     const { player, board } = engine.data;
+    const isLight = player === DraughtsPlayer.LIGHT;
     return new EnglishDraughtsMoveGenerator({
-      forward:
-        player === DraughtsPlayer.LIGHT
-          ? board.light
-          : BitwiseNumber.and(board.dark, board.king),
-      backward:
-        player === DraughtsPlayer.LIGHT
-          ? BitwiseNumber.and(board.light, board.king)
-          : board.dark,
-      opponent: player === DraughtsPlayer.LIGHT ? board.dark : board.light,
-      empty: BitwiseNumber.not(BitwiseNumber.or(board.light, board.dark)),
+      forward: isLight ? board.light : board.dark & board.king,
+      backward: isLight ? board.light & board.king : board.dark,
+      opponent: isLight ? board.dark : board.light,
+      empty: ~(board.light | board.dark),
     });
   },
 };

@@ -4,6 +4,7 @@ import {
   DraughtsEngineBoard,
   DraughtsEngineData,
   DraughtsEngineMove,
+  DraughtsEngineMoveInput,
   DraughtsPlayer,
 } from '../core/engine';
 import {
@@ -12,13 +13,15 @@ import {
   DraughtsGame1D,
   DraughtsGameHistory1D,
   DraughtsMove1D,
+  DraughtsMoveInput1D,
 } from '../core/game';
 import { InternationalDraughtsEngineFactory } from './engine';
-import Mask, { toRank } from './mask';
+import { toRank } from '../flying-kings/board';
+import { InternationalDraughtsBoard, SQUARES } from './board';
+import Mask from './mask';
 import {
   hasSquare,
   InternationalDraughtsBitSquare as S,
-  SQUARES,
   toSquares,
 } from './utils';
 
@@ -42,16 +45,22 @@ export const InternationalDraughtsAdapter1D: DraughtsAdapter1D<Long> = {
       origin: toPosition(engineMove.origin, 'origin'),
       destination: toPosition(engineMove.destination, 'destination'),
       captures: toSquares(engineMove.captures),
+      intermediates: engineMove.intermediates.map((square) =>
+        toPosition(square, 'intermediate')
+      ),
     };
   },
 
-  toEngineMove(move: DraughtsMove1D): DraughtsEngineMove<Long> {
+  toEngineMove(move: DraughtsMoveInput1D): DraughtsEngineMoveInput<Long> {
     return {
       origin: toBitSquare(move.origin, 'origin'),
       destination: toBitSquare(move.destination, 'destination'),
       captures: move.captures
         .map((capture) => toBitSquare(capture, 'capture'))
         .reduce((a, b) => Bitwise.or(a, b), Mask.EMPTY),
+      intermediates: move.intermediates?.map((position) =>
+        toBitSquare(position, 'intermediate')
+      ),
     };
   },
 
@@ -59,7 +68,8 @@ export const InternationalDraughtsAdapter1D: DraughtsAdapter1D<Long> = {
     const board: DraughtsBoard1D = [];
 
     for (let position = 0; position < SQUARES; position++) {
-      const isLightFirst = toRank(position) % 2 === 0;
+      const isLightFirst =
+        toRank(InternationalDraughtsBoard.size, position) % 2 === 0;
       const isLightPiece = hasSquare(engineBoard.light, position);
       const isDarkPiece = hasSquare(engineBoard.dark, position);
 

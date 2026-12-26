@@ -1,7 +1,10 @@
 import { BitwiseNumber } from '../bitwise/number';
 import { DraughtsEngineMove, DraughtsPlayer } from '../core/engine';
-import { compareMove } from '../core/utils';
-import { EnglishDraughtsMoveGenerator } from '../english/move-generation';
+import {
+  EnglishDraughtsMoveGenerator,
+  JumpChain,
+  toEngineMoves,
+} from '../english/move-generation';
 import { ItalianDraughtsEngine } from './engine';
 
 export type ItalianDraughtsBoardIntermediates = {
@@ -15,12 +18,7 @@ export type ItalianDraughtsBoardIntermediates = {
   empty: number;
 };
 
-type CaptureChain = {
-  origin: number;
-  destination: number;
-  originIsKing: boolean;
-  orderedCaptures: number[];
-};
+type RankedChain = JumpChain & { originIsKing: boolean };
 
 /**
  * Pieces move and jump as in English Draughts, except that men can't capture
@@ -41,7 +39,7 @@ export class ItalianDraughtsMoveGenerator {
     const men = new EnglishDraughtsMoveGenerator({
       forward: forwardMen,
       backward: backwardMen,
-      opponent: BitwiseNumber.and(opponent, BitwiseNumber.not(opponentKing)),
+      opponent: opponent & ~opponentKing,
       empty,
     });
     const kings = new EnglishDraughtsMoveGenerator({
@@ -50,28 +48,12 @@ export class ItalianDraughtsMoveGenerator {
       opponent,
       empty,
     });
-    // A king can pass over, or land on, the square it came from. Men only
-    // capture forwards, so they never get back to theirs.
-    const kingsFrom = (origin: number) =>
-      new EnglishDraughtsMoveGenerator({
-        forward: king,
-        backward: king,
-        opponent,
-        empty: BitwiseNumber.or(empty, origin),
-      });
 
     const chains = [
-      ...BitwiseNumber.decompose(men.getJumpers()).flatMap((origin) =>
-        getCaptureChains(men, origin, false)
-      ),
-      ...BitwiseNumber.decompose(kings.getJumpers()).flatMap((origin) =>
-        getCaptureChains(kingsFrom(origin), origin, true)
-      ),
+      ...getRankedChains(men, false),
+      ...getRankedChains(kings, true),
     ];
-
-    return deduplicateMoves(
-      keepLegalChains(chains, opponentKing).map(chainToEngineMove)
-    );
+    return toEngineMoves(keepLegalChains(chains, opponentKing));
   }
 
   /** Returns the non-capturing moves */
@@ -90,45 +72,20 @@ export class ItalianDraughtsMoveGenerator {
   }
 }
 
-/** Returns every complete capture from a square, in the order pieces are taken */
-function getCaptureChains(
+function getRankedChains(
   generator: EnglishDraughtsMoveGenerator,
-  origin: number,
   originIsKing: boolean
-): CaptureChain[] {
-  const chains: CaptureChain[] = [];
-
-  const search = (
-    board: EnglishDraughtsMoveGenerator,
-    square: number,
-    orderedCaptures: number[]
-  ) => {
-    const jumps = board.getSingleJumpFromOrigin(square);
-    for (const jump of jumps) {
-      search(board.applyUnfinishedCapture(jump), jump.destination, [
-        ...orderedCaptures,
-        jump.captures,
-      ]);
-    }
-    if (jumps.length === 0 && orderedCaptures.length > 0) {
-      chains.push({
-        origin,
-        destination: square,
-        originIsKing,
-        orderedCaptures,
-      });
-    }
-  };
-  search(generator, origin, []);
-
-  return chains;
+): RankedChain[] {
+  return BitwiseNumber.decompose(generator.getJumpers()).flatMap((origin) =>
+    generator.getJumpChains(origin).map((chain) => ({ ...chain, originIsKing }))
+  );
 }
 
 function keepLegalChains(
-  chains: CaptureChain[],
+  chains: RankedChain[],
   opponentKing: number
-): CaptureChain[] {
-  let best: CaptureChain[] = [];
+): RankedChain[] {
+  let best: RankedChain[] = [];
   for (const chain of chains) {
     const rank =
       best.length === 0 ? 1 : rankCaptureChains(chain, best[0], opponentKing);
@@ -143,8 +100,8 @@ function keepLegalChains(
  * does, zero when they tie. Follows FID articles 1.1.6.6 to 1.1.6.10.
  */
 function rankCaptureChains(
-  first: CaptureChain,
-  second: CaptureChain,
+  first: RankedChain,
+  second: RankedChain,
   opponentKing: number
 ): number {
   // More captured pieces outranks fewer
@@ -172,24 +129,6 @@ function rankCaptureChains(
   }
 
   return 0;
-}
-
-function chainToEngineMove(chain: CaptureChain): DraughtsEngineMove<number> {
-  return {
-    origin: chain.origin,
-    destination: chain.destination,
-    captures: chain.orderedCaptures.reduce((a, b) => BitwiseNumber.or(a, b)),
-  };
-}
-
-/** Different capture paths may produce the same engine move */
-function deduplicateMoves(
-  moves: DraughtsEngineMove<number>[]
-): DraughtsEngineMove<number>[] {
-  return moves.filter(
-    (move, index) =>
-      moves.findIndex((other) => compareMove(move, other)) === index
-  );
 }
 
 export const ItalianDraughtsMoveGeneratorFactory = {

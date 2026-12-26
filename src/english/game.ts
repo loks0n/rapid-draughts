@@ -3,12 +3,14 @@ import {
   DraughtsEngineBoard,
   DraughtsEngineData,
   DraughtsEngineMove,
+  DraughtsEngineMoveInput,
   DraughtsPlayer,
 } from '../core/engine';
 import {
   DraughtsBoard1D,
   DraughtsAdapter1D,
   DraughtsMove1D,
+  DraughtsMoveInput1D,
   DraughtsGame1D,
   DraughtsGameHistory1D,
 } from '../core/game';
@@ -71,10 +73,19 @@ export const EnglishDraughtsAdapter1D: DraughtsAdapter1D<number> = {
       if (captureRef !== undefined) captures.push(captureRef);
     }
 
-    return { origin, destination, captures };
+    const intermediates = engineMove.intermediates.map((square) => {
+      const position = SQUARE_TO_REF.get(square);
+      if (position === undefined)
+        throw new Error(`invalid move intermediate: ${square}`);
+      return position;
+    });
+
+    return { origin, destination, captures, intermediates };
   },
 
-  toEngineMove(adapterMove: DraughtsMove1D): DraughtsEngineMove<number> {
+  toEngineMove(
+    adapterMove: DraughtsMoveInput1D
+  ): DraughtsEngineMoveInput<number> {
     const origin = ENGLISH_DRAUGHTS_LAYOUT[adapterMove.origin];
     if (origin === undefined)
       throw new Error(`invalid move origin: ${adapterMove.origin}`);
@@ -90,7 +101,13 @@ export const EnglishDraughtsAdapter1D: DraughtsAdapter1D<number> = {
         throw new Error(`invalid move capture: ${capture}`);
       captures |= square;
     }
-    return { origin, destination, captures };
+    const intermediates = adapterMove.intermediates?.map((position) => {
+      const square = ENGLISH_DRAUGHTS_LAYOUT[position];
+      if (square === undefined)
+        throw new Error(`invalid move intermediate: ${position}`);
+      return square;
+    });
+    return { origin, destination, captures, intermediates };
   },
 
   toBoard1D(engineBoard: DraughtsEngineBoard<number>): DraughtsBoard1D {

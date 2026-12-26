@@ -8,8 +8,9 @@ import type {
   DraughtsEngineStrategy,
 } from '../core/engine';
 import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
+import { FlyingKingsMoveGenerator } from '../flying-kings/move-generation';
+import { InternationalDraughtsBoard } from './board';
 import Mask from './mask';
-import { InternationalDraughtsMoveGeneratorFactory } from './move-generation';
 
 export type InternationalDraughtsEngineData = DraughtsEngineData<Long>;
 
@@ -93,9 +94,10 @@ export const InternationalDraughtsEngineStrategy: DraughtsEngineStrategy<Long> =
     },
 
     moves(engine: InternationalDraughtsEngine) {
-      return InternationalDraughtsMoveGeneratorFactory.fromEngine(
-        engine
-      ).getMoves();
+      return new FlyingKingsMoveGenerator(
+        InternationalDraughtsBoard,
+        engine.data
+      ).generate();
     },
 
     move(engine: InternationalDraughtsEngine, move: DraughtsEngineMove<Long>) {

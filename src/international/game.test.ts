@@ -8,15 +8,15 @@ describe('start position', () => {
     const draughts = InternationalDraughts.setup();
     assert.equal(draughts.player, DraughtsPlayer.LIGHT);
     assert.sameDeepMembers(draughts.moves, [
-      { origin: 30, destination: 25, captures: [] },
-      { origin: 30, destination: 26, captures: [] },
-      { origin: 31, destination: 26, captures: [] },
-      { origin: 31, destination: 27, captures: [] },
-      { origin: 32, destination: 27, captures: [] },
-      { origin: 32, destination: 28, captures: [] },
-      { origin: 33, destination: 28, captures: [] },
-      { origin: 33, destination: 29, captures: [] },
-      { origin: 34, destination: 29, captures: [] },
+      { origin: 30, destination: 25, captures: [], intermediates: [] },
+      { origin: 30, destination: 26, captures: [], intermediates: [] },
+      { origin: 31, destination: 26, captures: [], intermediates: [] },
+      { origin: 31, destination: 27, captures: [], intermediates: [] },
+      { origin: 32, destination: 27, captures: [], intermediates: [] },
+      { origin: 32, destination: 28, captures: [], intermediates: [] },
+      { origin: 33, destination: 28, captures: [], intermediates: [] },
+      { origin: 33, destination: 29, captures: [], intermediates: [] },
+      { origin: 34, destination: 29, captures: [], intermediates: [] },
     ]);
   });
 
@@ -38,7 +38,12 @@ describe('start position', () => {
 describe('moves', () => {
   test('moves are played and recorded', () => {
     const draughts = InternationalDraughts.setup();
-    const move = { origin: 31, destination: 27, captures: [] };
+    const move = {
+      origin: 31,
+      destination: 27,
+      captures: [],
+      intermediates: [],
+    };
     draughts.move(move);
     assert.equal(draughts.player, DraughtsPlayer.DARK);
     assert.deepEqual(draughts.history.moves, [move]);

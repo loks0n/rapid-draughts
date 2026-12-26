@@ -39,36 +39,43 @@ describe('possible openings', () => {
         origin: S[26],
         destination: S[27],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[20],
         destination: S[27],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[20],
         destination: S[21],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[14],
         destination: S[21],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[14],
         destination: S[15],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[8],
         destination: S[15],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[8],
         destination: S[9],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -94,6 +101,7 @@ describe('men cannot capture kings', () => {
         origin: S[15],
         destination: S[16],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -119,6 +127,7 @@ describe('men cannot capture kings mid-chain', () => {
         origin: S[14],
         destination: S[28],
         captures: S[21],
+        intermediates: [],
       },
     ]);
   });
@@ -144,6 +153,7 @@ describe('kings capture kings', () => {
         origin: S[15],
         destination: S[29],
         captures: S[22],
+        intermediates: [],
       },
     ]);
   });
@@ -169,6 +179,7 @@ describe('jump and become king', () => {
         origin: S[17],
         destination: S[31],
         captures: S[24],
+        intermediates: [],
       },
     ]);
   });
@@ -194,11 +205,13 @@ describe('move king', () => {
         origin: S[11],
         destination: S[10],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[11],
         destination: S[4],
         captures: 0,
+        intermediates: [],
       },
     ]);
 
@@ -234,6 +247,7 @@ describe('priority by captured pieces', () => {
         origin: S[14],
         destination: S[10],
         captures: BitwiseNumber.or(S[21], S[3]),
+        intermediates: [S[28]],
       },
     ]);
   });
@@ -259,6 +273,7 @@ describe('priority of the capturing king', () => {
         origin: S[9],
         destination: S[23],
         captures: S[16],
+        intermediates: [],
       },
     ]);
   });
@@ -284,6 +299,7 @@ describe('priority by captured kings', () => {
         origin: S[9],
         destination: S[23],
         captures: S[16],
+        intermediates: [],
       },
     ]);
   });
@@ -309,6 +325,7 @@ describe('priority by capturing a king earlier', () => {
         origin: S[21],
         destination: S[5],
         captures: BitwiseNumber.or(S[28], S[4]),
+        intermediates: [S[3]],
       },
     ]);
   });
@@ -334,11 +351,13 @@ describe('equal priority', () => {
         origin: S[14],
         destination: S[28],
         captures: S[21],
+        intermediates: [],
       },
       {
         origin: S[14],
         destination: S[16],
         captures: S[15],
+        intermediates: [],
       },
     ]);
   });
@@ -352,7 +371,12 @@ describe('captures that end where they began', () => {
       player: DraughtsPlayer.LIGHT,
     });
     assert.deepEqual(engine.moves, [
-      { origin: S[14], destination: S[14], captures },
+      {
+        origin: S[14],
+        destination: S[14],
+        captures,
+        intermediates: [S[28], S[30], S[16]],
+      },
     ]);
 
     engine.move(engine.moves[0]);

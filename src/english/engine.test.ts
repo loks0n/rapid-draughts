@@ -39,36 +39,43 @@ describe('possible openings', () => {
         origin: S[3],
         destination: S[2],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[3],
         destination: S[28],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[29],
         destination: S[28],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[29],
         destination: S[22],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[23],
         destination: S[22],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[23],
         destination: S[16],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[17],
         destination: S[16],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -112,36 +119,43 @@ describe('possible openings', () => {
         origin: S[26],
         destination: S[27],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[20],
         destination: S[27],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[20],
         destination: S[21],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[14],
         destination: S[21],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[14],
         destination: S[15],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[8],
         destination: S[15],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[8],
         destination: S[9],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -166,11 +180,13 @@ describe('simple move', () => {
         origin: S[24],
         destination: S[23],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[24],
         destination: S[17],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -207,11 +223,13 @@ describe('tricky move', () => {
         origin: S[30],
         destination: S[31],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[30],
         destination: S[5],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -237,11 +255,13 @@ describe('tricky move 2', () => {
         origin: S[31],
         destination: S[30],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[31],
         destination: S[24],
         captures: 0,
+        intermediates: [],
       },
     ]);
   });
@@ -266,6 +286,7 @@ describe('simple jump', () => {
         origin: S[22],
         destination: S[20],
         captures: S[21],
+        intermediates: [],
       },
     ]);
   });
@@ -291,6 +312,7 @@ describe('jump and become king', () => {
         origin: S[17],
         destination: S[31],
         captures: S[24],
+        intermediates: [],
       },
     ]);
   });
@@ -316,11 +338,13 @@ describe('move king', () => {
         origin: S[11],
         destination: S[10],
         captures: 0,
+        intermediates: [],
       },
       {
         origin: S[11],
         destination: S[4],
         captures: 0,
+        intermediates: [],
       },
     ]);
 
@@ -401,7 +425,12 @@ describe('captures that end where they began', () => {
     });
     // The loop can be taken in either direction, but it is one move
     assert.deepEqual(engine.moves, [
-      { origin: S[14], destination: S[14], captures },
+      {
+        origin: S[14],
+        destination: S[14],
+        captures,
+        intermediates: [S[28], S[30], S[16]],
+      },
     ]);
 
     engine.move(engine.moves[0]);

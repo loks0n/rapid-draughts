@@ -24,6 +24,7 @@ export const ItalianDraughtsAdapter1D: DraughtsAdapter1D<number> = {
       origin: mirrorPosition(move.origin),
       destination: mirrorPosition(move.destination),
       captures: move.captures.map(mirrorPosition),
+      intermediates: move.intermediates.map(mirrorPosition),
     };
   },
 
@@ -32,6 +33,7 @@ export const ItalianDraughtsAdapter1D: DraughtsAdapter1D<number> = {
       origin: mirrorPosition(move.origin),
       destination: mirrorPosition(move.destination),
       captures: move.captures.map(mirrorPosition),
+      intermediates: move.intermediates?.map(mirrorPosition),
     });
   },
 

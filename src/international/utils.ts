@@ -1,18 +1,11 @@
-import { LongUtils } from '../bitwise/long';
 import { Long } from '../bitwise/types';
-
-export const SQUARES = 50;
+import { InternationalDraughtsBoard } from './board';
 
 /**
  * The bitboard of each square. Square n is bit n of the 64 bit board.
  */
-export const InternationalDraughtsBitSquare: readonly Long[] = Array.from(
-  { length: SQUARES },
-  (_, square) =>
-    square < 32
-      ? LongUtils.createAlloc(1 << square, 0)
-      : LongUtils.createAlloc(0, 1 << (square - 32))
-);
+export const InternationalDraughtsBitSquare: readonly Long[] =
+  InternationalDraughtsBoard.squares;
 
 /** Whether a square is set in a bitboard */
 export function hasSquare(bitboard: Long, square: number): boolean {
