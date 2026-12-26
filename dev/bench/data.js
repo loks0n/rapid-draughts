@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798252540570,
+  "lastUpdate": 1798252709742,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -465,6 +465,60 @@ window.BENCHMARK_DATA = {
             "name": "Alpha-Beta (depth 7)",
             "value": 142.91206499999998,
             "range": "9.041631999999936",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "22452787+loks0n@users.noreply.github.com",
+            "name": "Luke B. Silver",
+            "username": "loks0n"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e16d2b10fd9f4c11af7e96143e913d0afe2346d2",
+          "message": "Merge pull request #15 from loks0n/claude/trusting-shannon-63q40x\n\nfeat: add Italian draughts (FID rules)",
+          "timestamp": "2026-12-26T02:37:53Z",
+          "tree_id": "88df6dfcd5d23ebcc53a6bd3bf9387d9428dcadc",
+          "url": "https://github.com/loks0n/rapid-draughts/commit/e16d2b10fd9f4c11af7e96143e913d0afe2346d2"
+        },
+        "date": 1798252709287,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.020193000000062966,
+            "range": "0.4086059999999634",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 1.013981000000058,
+            "range": "2.065287999999896",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 2.1481670000000577,
+            "range": "1.7687029999999595",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 8.53968400000008,
+            "range": "0.7720090000000255",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 92.60201300000017,
+            "range": "7.145798000000013",
             "unit": "ms"
           }
         ]
