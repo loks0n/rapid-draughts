@@ -43,7 +43,7 @@ function notation(game: RussianDraughtsGame): string[] {
     .map(({ origin, destination, captures }) => {
       const [from, to] = [origin, destination].map(toAlgebraic);
       return captures.length > 0
-        ? `${from}:${to}(${captures.map(toAlgebraic).sort()})`
+        ? `${from}:${to}(${captures.map(toAlgebraic).sort().join()})`
         : `${from}-${to}`;
     })
     .sort();

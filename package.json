@@ -12,7 +12,7 @@
   "description": "A super speedy, blazing fast, rocket-powered TypeScript draughts/checkers engine with move validation, AI and game history.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/loks0n/rapid-draughts.git"
+    "url": "git+https://github.com/loks0n/rapid-draughts.git"
   },
   "type": "module",
   "files": [
@@ -37,29 +37,54 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./english": {
-      "types": "./dist/english.d.ts",
-      "import": "./dist/english.js",
-      "require": "./dist/english.cjs"
+      "import": {
+        "types": "./dist/english.d.ts",
+        "default": "./dist/english.js"
+      },
+      "require": {
+        "types": "./dist/english.d.cts",
+        "default": "./dist/english.cjs"
+      }
     },
     "./international": {
-      "types": "./dist/international.d.ts",
-      "import": "./dist/international.js",
-      "require": "./dist/international.cjs"
+      "import": {
+        "types": "./dist/international.d.ts",
+        "default": "./dist/international.js"
+      },
+      "require": {
+        "types": "./dist/international.d.cts",
+        "default": "./dist/international.cjs"
+      }
     },
     "./italian": {
-      "types": "./dist/italian.d.ts",
-      "import": "./dist/italian.js",
-      "require": "./dist/italian.cjs"
+      "import": {
+        "types": "./dist/italian.d.ts",
+        "default": "./dist/italian.js"
+      },
+      "require": {
+        "types": "./dist/italian.d.cts",
+        "default": "./dist/italian.cjs"
+      }
     },
     "./russian": {
-      "types": "./dist/russian.d.ts",
-      "import": "./dist/russian.js",
-      "require": "./dist/russian.cjs"
+      "import": {
+        "types": "./dist/russian.d.ts",
+        "default": "./dist/russian.js"
+      },
+      "require": {
+        "types": "./dist/russian.d.cts",
+        "default": "./dist/russian.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -84,31 +109,27 @@
   "scripts": {
     "prepare": "npm run build",
     "prepublishOnly": "publint",
-    "build": "tsc && vite build",
+    "build": "tsc && tsdown",
     "examples:basic": "vite-node examples/basic.ts",
     "benchmark": "vite-node examples/benchmark.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write src examples benchmarks",
-    "lint": "eslint src examples && prettier --check src examples benchmarks",
+    "format": "oxfmt",
+    "lint": "oxlint && oxfmt --check",
     "coverage": "vitest run --coverage",
-    "release": "dotenv release-it"
+    "release": "node --env-file-if-exists=.env node_modules/release-it/bin/release-it.js"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.0",
-    "@eslint/js": "^9.22.0",
-    "dotenv-cli": "^8.0.0",
-    "eslint": "^9.22.0",
-    "eslint-config-prettier": "^10.1.1",
-    "globals": "^16.0.0",
-    "prettier": "^3.5.3",
-    "publint": "^0.3.9",
-    "release-it": "^18.1.2",
-    "typescript": "^5.8.2",
-    "typescript-eslint": "^8.26.1",
-    "vite": "^6.2.2",
-    "vite-node": "^3.0.9",
-    "vite-plugin-dts": "^4.5.3",
-    "vitest": "^3.0.9"
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "publint": "^0.3.25",
+    "release-it": "^21.3.0",
+    "tsdown": "^0.23.13",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
   }
 }
