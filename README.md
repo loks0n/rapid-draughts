@@ -17,6 +17,8 @@ The italian draughts engine follows the [FID ruleset](https://www.federdama.org/
 
 The international draughts (10x10) engine follows the FMJD ruleset: flying kings, men that capture backwards, mandatory maximum captures, and draws by repetition, by 25 king moves each, and by the 16 and 5 move endgame limits.
 
+The russian draughts (shashki) engine follows the ruleset of the Russian draughts federation, exported from `rapid-draughts/russian`. Any complete capture may be chosen, and a man that reaches the far rank during a capture carries on as a king. Draws are by repetition, by 15 king moves each, and by the endgame move limits.
+
 ## Installing
 
 Run the following command inside your node project:

@@ -3,15 +3,18 @@ import { BitwiseLongAlloc as Bitwise } from '../bitwise/long';
 import { DraughtsPlayer, DraughtsStatus } from '../core/engine';
 import { InternationalDraughtsEngine } from './engine';
 import { InternationalDraughts, InternationalDraughtsGame } from './game';
-import Mask from './mask';
-import { InternationalDraughtsBitSquare as S } from './utils';
+import {
+  InternationalDraughtsBitSquare as S,
+  InternationalDraughtsBoard,
+} from './board';
 
 const { LIGHT, DARK } = DraughtsPlayer;
+const { empty } = InternationalDraughtsBoard;
 
 /** Sets up a game from standard notation, e.g. `W:WK3,25:B12` */
 function fromFen(fen: string): InternationalDraughtsGame {
   const [player, ...sides] = fen.split(':');
-  const board = { W: Mask.EMPTY, B: Mask.EMPTY, K: Mask.EMPTY };
+  const board = { W: empty, B: empty, K: empty };
   for (const side of sides) {
     for (const piece of side.slice(1).split(',')) {
       const square = S[Number(piece.replace('K', '')) - 1];

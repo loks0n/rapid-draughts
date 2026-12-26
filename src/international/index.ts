@@ -1,5 +1,5 @@
 export { InternationalDraughts, type InternationalDraughtsGame } from './game';
-export { InternationalDraughtsBitSquare } from './utils';
+export { InternationalDraughtsBitSquare } from './board';
 export {
   InternationalDraughtsComputerFactory,
   type InternationalDraughtsComputer,

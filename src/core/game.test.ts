@@ -3,6 +3,7 @@ import { Bitboard } from '../bitwise/types';
 import { EnglishDraughts } from '../english';
 import { InternationalDraughts } from '../international';
 import { ItalianDraughts } from '../italian';
+import { RussianDraughts } from '../russian';
 import { DraughtsStatus } from './engine';
 import { DraughtsBoard1D, DraughtsGame1D, DraughtsMove1D } from './game';
 
@@ -59,6 +60,7 @@ describe('move intermediates describe a route over the captures', () => {
   test('italian', () => assertRoutesAreValid(() => ItalianDraughts.setup()));
   test('international', () =>
     assertRoutesAreValid(() => InternationalDraughts.setup()));
+  test('russian', () => assertRoutesAreValid(() => RussianDraughts.setup()));
 });
 
 describe('playing moves', () => {
@@ -68,4 +70,9 @@ describe('playing moves', () => {
     game.move(move);
     assert.deepEqual(game.history.moves, [{ ...move, intermediates: [] }]);
   });
+});
+
+test('games do not share stats', () => {
+  EnglishDraughts.setup().engine.data.stats.sinceCapture = 10;
+  assert.equal(EnglishDraughts.setup().engine.data.stats.sinceCapture, 0);
 });
