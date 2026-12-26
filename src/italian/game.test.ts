@@ -17,13 +17,13 @@ describe('start position', () => {
 
   test('correct opening moves', () => {
     assert.sameDeepMembers(draughts.moves, [
-      { origin: 20, destination: 16, captures: [] },
-      { origin: 20, destination: 17, captures: [] },
-      { origin: 21, destination: 17, captures: [] },
-      { origin: 21, destination: 18, captures: [] },
-      { origin: 22, destination: 18, captures: [] },
-      { origin: 22, destination: 19, captures: [] },
-      { origin: 23, destination: 19, captures: [] },
+      { origin: 20, destination: 16, captures: [], intermediates: [] },
+      { origin: 20, destination: 17, captures: [], intermediates: [] },
+      { origin: 21, destination: 17, captures: [], intermediates: [] },
+      { origin: 21, destination: 18, captures: [], intermediates: [] },
+      { origin: 22, destination: 18, captures: [], intermediates: [] },
+      { origin: 22, destination: 19, captures: [], intermediates: [] },
+      { origin: 23, destination: 19, captures: [], intermediates: [] },
     ]);
   });
 
@@ -64,7 +64,7 @@ describe('simple jump', () => {
 
   test('correct moves', () => {
     assert.sameDeepMembers(draughts.moves, [
-      { origin: 21, destination: 14, captures: [18] },
+      { origin: 21, destination: 14, captures: [18], intermediates: [] },
     ]);
   });
 

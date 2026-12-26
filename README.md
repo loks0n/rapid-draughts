@@ -64,6 +64,19 @@ console.log(`status = ${draughts.status}`);
 console.log(`ended after ${draughts.history.moves.length} moves`);
 ```
 
+### Moves
+
+```typescript
+{
+  origin: 21,
+  destination: 7,
+  captures: [10, 17],
+  intermediates: [14], // where a multiple capture lands along the way
+}
+```
+
+Use `intermediates` to draw a multiple capture step by step. You can leave it out when you play a move. If the same pieces can be taken by more than one route, only one of them is listed.
+
 ### International draughts (10x10)
 
 International draughts has the same API, exported from `rapid-draughts/international`:

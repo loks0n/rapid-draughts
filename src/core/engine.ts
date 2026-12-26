@@ -1,5 +1,5 @@
 import { Bitboard } from '../bitwise/types';
-import { compareMove } from './utils';
+import { compareMove, compareRoute } from './utils';
 
 export enum DraughtsStatus {
   PLAYING = 'playing',
@@ -18,7 +18,19 @@ export type DraughtsEngineMove<TBitboard extends Bitboard> = {
   readonly origin: TBitboard;
   readonly destination: TBitboard;
   readonly captures: TBitboard;
+  /** The squares a multiple capture lands on along the way, in order */
+  readonly intermediates: readonly TBitboard[];
 };
+
+/** Shared by every move that has no intermediates, to save allocations */
+export const NO_INTERMEDIATES: readonly never[] = Object.freeze([]);
+
+/** A move to be played. The intermediates are only needed to pick a route. */
+export type DraughtsEngineMoveInput<TBitboard extends Bitboard> = Omit<
+  DraughtsEngineMove<TBitboard>,
+  'intermediates'
+> &
+  Partial<Pick<DraughtsEngineMove<TBitboard>, 'intermediates'>>;
 
 export enum DraughtsPlayer {
   LIGHT = 'light',
@@ -121,11 +133,12 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
    * Plays a move
    * @throws If the move is not legal
    */
-  move(move: DraughtsEngineMove<TBitboard>): void {
-    if (!this.isValidMove(move)) {
+  move(move: DraughtsEngineMoveInput<TBitboard>): void {
+    const legalMove = this.findMove(move);
+    if (legalMove === undefined) {
       throw new Error(`invalid move: ${JSON.stringify(move)}`);
     }
-    this.data = this.strategy.move(this, move);
+    this.data = this.strategy.move(this, legalMove);
     this._moves = undefined;
     this._status = undefined;
   }
@@ -138,8 +151,27 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
     return new DraughtsEngine(this.strategy.move(this, move), this.strategy);
   }
 
-  isValidMove(move: DraughtsEngineMove<TBitboard>): boolean {
-    return this.moves.some((validMove) => compareMove(move, validMove));
+  isValidMove(move: DraughtsEngineMoveInput<TBitboard>): boolean {
+    return this.findMove(move) !== undefined;
+  }
+
+  /**
+   * Returns the legal move with the same origin, destination and captures. If
+   * there are several, the one with the same intermediates is preferred.
+   */
+  findMove(
+    move: DraughtsEngineMoveInput<TBitboard>
+  ): DraughtsEngineMove<TBitboard> | undefined {
+    const candidates = this.moves.filter((legalMove) =>
+      compareMove(move, legalMove)
+    );
+    const { intermediates } = move;
+    if (candidates.length < 2 || !intermediates) return candidates[0];
+    return (
+      candidates.find((candidate) =>
+        compareRoute(candidate.intermediates, intermediates)
+      ) ?? candidates[0]
+    );
   }
 
   private getStatus(): DraughtsStatus {

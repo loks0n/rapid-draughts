@@ -16,13 +16,13 @@ describe('start position', () => {
 
   test('correct opening moves', () => {
     assert.sameDeepMembers(draughts.moves, [
-      { origin: 8, destination: 12, captures: [] },
-      { origin: 8, destination: 13, captures: [] },
-      { origin: 11, destination: 15, captures: [] },
-      { origin: 10, destination: 14, captures: [] },
-      { origin: 10, destination: 15, captures: [] },
-      { origin: 9, destination: 13, captures: [] },
-      { origin: 9, destination: 14, captures: [] },
+      { origin: 8, destination: 12, captures: [], intermediates: [] },
+      { origin: 8, destination: 13, captures: [], intermediates: [] },
+      { origin: 11, destination: 15, captures: [], intermediates: [] },
+      { origin: 10, destination: 14, captures: [], intermediates: [] },
+      { origin: 10, destination: 15, captures: [], intermediates: [] },
+      { origin: 9, destination: 13, captures: [], intermediates: [] },
+      { origin: 9, destination: 14, captures: [], intermediates: [] },
     ]);
   });
 

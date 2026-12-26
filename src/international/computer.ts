@@ -8,7 +8,8 @@ import {
 import { random } from '../computer/random';
 import { DraughtsEngine, DraughtsPlayer, DraughtsStatus } from '../core/engine';
 import { InternationalDraughtsAdapter1D } from './game';
-import { toFile, toRank } from './mask';
+import { toFile, toRank } from '../flying-kings/board';
+import { InternationalDraughtsBoard } from './board';
 import { hasSquare, toSquares } from './utils';
 
 const MAN_WEIGHT = 100;
@@ -50,8 +51,8 @@ function evaluatePieces(
       continue;
     }
 
-    const rank = toRank(square);
-    const file = toFile(square);
+    const rank = toRank(InternationalDraughtsBoard.size, square);
+    const file = toFile(InternationalDraughtsBoard.size, square);
     const advance = player === DraughtsPlayer.LIGHT ? 9 - rank : rank;
 
     score += MAN_WEIGHT + advance * ADVANCE_WEIGHT;

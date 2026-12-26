@@ -4,6 +4,7 @@ import type {
   DraughtsEngine,
   DraughtsEngineBoard,
   DraughtsEngineMove,
+  DraughtsEngineMoveInput,
   DraughtsStatus,
 } from './engine';
 import { formatBoard } from './utils';
@@ -33,7 +34,13 @@ export type DraughtsMove1D = {
   readonly origin: number;
   readonly destination: number;
   readonly captures: number[];
+  /** The positions a multiple capture lands on along the way, in order */
+  readonly intermediates: number[];
 };
+
+/** A move to be played. The intermediates are only needed to pick a route. */
+export type DraughtsMoveInput1D = Omit<DraughtsMove1D, 'intermediates'> &
+  Partial<Pick<DraughtsMove1D, 'intermediates'>>;
 
 export type DraughtsGameHistory1D = {
   moves: DraughtsMove1D[];
@@ -42,7 +49,9 @@ export type DraughtsGameHistory1D = {
 
 export type DraughtsAdapter1D<TBitboard extends Bitboard> = {
   toMove1D: (engineMove: DraughtsEngineMove<TBitboard>) => DraughtsMove1D;
-  toEngineMove: (move1D: DraughtsMove1D) => DraughtsEngineMove<TBitboard>;
+  toEngineMove: (
+    move1D: DraughtsMoveInput1D
+  ) => DraughtsEngineMoveInput<TBitboard>;
   toBoard1D: (engineBoard: DraughtsEngineBoard<TBitboard>) => DraughtsBoard1D;
 };
 
@@ -100,7 +109,7 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
    * @param move The move to check in 1D representation
    * @returns True if the move is valid, false otherwise.
    */
-  isValidMove(move: DraughtsMove1D) {
+  isValidMove(move: DraughtsMoveInput1D) {
     const engineMove = this.adapter.toEngineMove(move);
     return this.engine.isValidMove(engineMove);
   }
@@ -109,15 +118,14 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
    * Make a move using the 1D representation of a move
    * @param move The move to make in 1D representation
    */
-  move(move: DraughtsMove1D) {
-    if (!this.isValidMove(move)) {
+  move(move: DraughtsMoveInput1D) {
+    const engineMove = this.engine.findMove(this.adapter.toEngineMove(move));
+    if (engineMove === undefined) {
       throw new Error(`invalid move: ${JSON.stringify(move)}`);
     }
 
     this.history.boards.push(this.board);
-    this.history.moves.push(move);
-
-    const engineMove = this.adapter.toEngineMove(move);
+    this.history.moves.push(this.adapter.toMove1D(engineMove));
     this.engine.move(engineMove);
 
     this._board = undefined;

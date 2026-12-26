@@ -1,11 +1,12 @@
 import { equalBitboards } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
-import { DraughtsEngineMove, DraughtsPlayer } from './engine';
-import { DraughtsBoard1D, DraughtsMove1D } from './game';
+import { DraughtsEngineMoveInput, DraughtsPlayer } from './engine';
+import { DraughtsBoard1D } from './game';
 
+/** Whether two moves have the same outcome, whichever route they take */
 export function compareMove(
-  moveA: DraughtsEngineMove<Bitboard>,
-  moveB: DraughtsEngineMove<Bitboard>
+  moveA: DraughtsEngineMoveInput<Bitboard>,
+  moveB: DraughtsEngineMoveInput<Bitboard>
 ): boolean {
   return (
     equalBitboards(moveA.origin, moveB.origin) &&
@@ -14,35 +15,14 @@ export function compareMove(
   );
 }
 
-export function compareCaptures1D(
-  capturesA: number[],
-  capturesB: number[]
+export function compareRoute(
+  routeA: readonly Bitboard[],
+  routeB: readonly Bitboard[]
 ): boolean {
-  if (capturesA.length !== capturesB.length) {
-    return false;
-  }
-  for (const [i, element] of capturesA.entries()) {
-    if (element !== capturesB[i]) {
-      return false;
-    }
-  }
-  return true;
-}
-
-export function comparePartialMove1D(
-  moveA: DraughtsMove1D,
-  moveB: Partial<DraughtsMove1D>
-): boolean {
-  if (moveB.origin && moveA.origin !== moveB.origin) {
-    return false;
-  }
-  if (moveB.destination && moveA.destination !== moveB.destination) {
-    return false;
-  }
-  if (moveB.captures && !compareCaptures1D(moveA.captures, moveB.captures)) {
-    return false;
-  }
-  return true;
+  return (
+    routeA.length === routeB.length &&
+    routeA.every((square, index) => equalBitboards(square, routeB[index]))
+  );
 }
 
 export function formatBoard(board: DraughtsBoard1D) {
