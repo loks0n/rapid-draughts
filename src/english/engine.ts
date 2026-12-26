@@ -1,13 +1,20 @@
-import { withDefaults } from '../core/utils';
-import { BitwiseNumber } from '../bitwise/number';
 import type {
   DraughtsEngineData,
   DraughtsEngineMove,
   DraughtsEngineStrategy,
 } from '../core/engine';
 import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
+import { isThreefoldRepetition } from '../core/repetition';
+import { withDefaults } from '../core/utils';
 import Mask from './mask';
-import { EnglishDraughtsMoveGeneratorFactory } from './move-generation';
+import {
+  addCapture,
+  getJumpers,
+  getSides,
+  getSteps,
+  hasSteps,
+  visitCaptures,
+} from './move-generation';
 
 export type EnglishDraughtsEngineData = DraughtsEngineData<number>;
 
@@ -16,8 +23,8 @@ export type EnglishDraughtsEngine = DraughtsEngine<number>;
 export const EnglishDraughtsEngineDefaultData: EnglishDraughtsEngineData = {
   player: DraughtsPlayer.DARK,
   board: {
-    light: Mask.LIGHT_START,
-    dark: Mask.DARK_START,
+    light: Mask.LIGHT_START >>> 0,
+    dark: Mask.DARK_START >>> 0,
     king: 0,
   },
   stats: {
@@ -29,83 +36,64 @@ export const EnglishDraughtsEngineDefaultData: EnglishDraughtsEngineData = {
 // WCDF rule 1.32.2: 40 moves by each player, counted in plies
 const DRAW_LIMIT = 80;
 
+const CROWNING_RANKS = Mask.RANK_0 | Mask.RANK_7;
+
 export const EnglishDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
-  isDraw(engine: EnglishDraughtsEngine) {
-    const { sinceCapture, sinceNonKingAdvance } = engine.data.stats;
-    return sinceCapture >= DRAW_LIMIT && sinceNonKingAdvance >= DRAW_LIMIT;
+  isDraw({ data }: EnglishDraughtsEngine) {
+    const { sinceCapture, sinceNonKingAdvance } = data.stats;
+    return (
+      (sinceCapture >= DRAW_LIMIT && sinceNonKingAdvance >= DRAW_LIMIT) ||
+      isThreefoldRepetition(data)
+    );
   },
 
-  *moves(engine: EnglishDraughtsEngine) {
-    const generator = EnglishDraughtsMoveGeneratorFactory.fromEngine(engine);
-
-    const jumpers = generator.getJumpers();
-    if (jumpers) {
-      for (const jumper of BitwiseNumber.decompose(jumpers)) {
-        yield* generator.getJumpsFromOrigin(jumper);
-      }
-      return;
-    }
-
-    for (const mover of BitwiseNumber.decompose(generator.getMovers())) {
-      yield* generator.getMovesFromOrigin(mover);
-    }
+  captures({ data: { player, board } }: EnglishDraughtsEngine) {
+    const moves: DraughtsEngineMove<number>[] = [];
+    visitCaptures(getSides(player, board), (origin, route, taken) =>
+      addCapture(moves, origin, route, taken)
+    );
+    return moves;
   },
 
-  move(engine: EnglishDraughtsEngine, move: DraughtsEngineMove<number>) {
-    const board = {
-      ...engine.data.board,
-    };
+  steps({ data: { player, board } }: EnglishDraughtsEngine) {
+    return getSteps(getSides(player, board));
+  },
 
-    const stats = { ...engine.data.stats };
+  hasMoves({ data: { player, board } }: EnglishDraughtsEngine) {
+    const sides = getSides(player, board);
+    return hasSteps(sides) || getJumpers(sides) !== 0;
+  },
 
-    // Remove the origin and captures from the color boards
-    const isKing = BitwiseNumber.and(move.origin, engine.data.board.king);
-    const remaining = BitwiseNumber.not(
-      BitwiseNumber.or(move.origin, move.captures)
-    );
+  move(
+    { data: { player, board, stats } }: EnglishDraughtsEngine,
+    { origin, destination, captures }: DraughtsEngineMove<number>
+  ) {
+    const isLight = player === DraughtsPlayer.LIGHT;
+    const isKing = (origin & board.king) !== 0;
+    const isCapture = captures !== 0;
 
-    board.light = BitwiseNumber.and(board.light, remaining);
-    board.dark = BitwiseNumber.and(board.dark, remaining);
-    board.king = BitwiseNumber.and(board.king, remaining);
-
-    // Add the destination to the color board
-    if (BitwiseNumber.and(move.origin, engine.data.board.light)) {
-      board.light = BitwiseNumber.or(board.light, move.destination);
-    } else {
-      board.dark = BitwiseNumber.or(board.dark, move.destination);
-    }
-
-    if (isKing) {
-      board.king = BitwiseNumber.or(board.king, move.destination);
-    }
-
-    board.king = BitwiseNumber.or(
-      board.king,
-      BitwiseNumber.and(
-        move.destination,
-        BitwiseNumber.or(Mask.RANK_0, Mask.RANK_7)
-      )
-    );
-
-    if (isKing) {
-      stats.sinceNonKingAdvance += 1;
-    } else {
-      stats.sinceNonKingAdvance = 0;
-    }
-
-    if (move.captures) {
-      stats.sinceCapture = 0;
-    } else {
-      stats.sinceCapture += 1;
-    }
-
+    // Remove the origin and captures, then add the destination
+    const remaining = ~(origin | captures);
+    const crowned = isKing ? destination : destination & CROWNING_RANKS;
     return {
-      player:
-        engine.data.player === DraughtsPlayer.LIGHT
-          ? DraughtsPlayer.DARK
-          : DraughtsPlayer.LIGHT,
-      board,
-      stats,
+      player: isLight ? DraughtsPlayer.DARK : DraughtsPlayer.LIGHT,
+      board: {
+        light: isLight
+          ? ((board.light & remaining) | destination) >>> 0
+          : (board.light & remaining) >>> 0,
+        dark: isLight
+          ? (board.dark & remaining) >>> 0
+          : ((board.dark & remaining) | destination) >>> 0,
+        king: ((board.king & remaining) | crowned) >>> 0,
+      },
+      stats: {
+        sinceCapture: isCapture ? 0 : stats.sinceCapture + 1,
+        sinceNonKingAdvance: isKing ? stats.sinceNonKingAdvance + 1 : 0,
+        previous:
+          isKing && !isCapture
+            ? { player, board, previous: stats.previous }
+            : undefined,
+      },
     };
   },
 };

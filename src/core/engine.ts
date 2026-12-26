@@ -37,6 +37,13 @@ export enum DraughtsPlayer {
   DARK = 'dark',
 }
 
+/** A position, linked to the ones before it that it could return to */
+export type DraughtsEnginePosition<TBitboard extends Bitboard> = {
+  readonly player: DraughtsPlayer;
+  readonly board: DraughtsEngineBoard<TBitboard>;
+  readonly previous?: DraughtsEnginePosition<TBitboard>;
+};
+
 export type DraughtsEngineData<TBitboard extends Bitboard> = {
   player: DraughtsPlayer;
   board: DraughtsEngineBoard<TBitboard>;
@@ -47,16 +54,20 @@ export type DraughtsEngineData<TBitboard extends Bitboard> = {
     sinceEndgame?: number;
     /** Plies since a lone king took the main road, for variants with that limit */
     sinceMainRoad?: number;
-    /** Positions since the last irreversible move, for variants with a repetition rule */
-    positions?: readonly string[];
+    /** The position before the last move, unless that move can't be undone */
+    previous?: DraughtsEnginePosition<TBitboard>;
   };
 };
 
 export type DraughtsEngineStrategy<TBitboard extends Bitboard> = {
-  /** Generates the legal moves. If any move is a capture, they all are. */
-  moves: (
+  /** Returns the legal captures. They are mandatory in every variant. */
+  captures: (
     engine: DraughtsEngine<TBitboard>
-  ) => Iterable<DraughtsEngineMove<TBitboard>>;
+  ) => DraughtsEngineMove<TBitboard>[];
+  /** Returns the moves that are legal if there are no captures */
+  steps: (engine: DraughtsEngine<TBitboard>) => DraughtsEngineMove<TBitboard>[];
+  /** Whether there is a legal move. Cheaper than listing them. */
+  hasMoves: (engine: DraughtsEngine<TBitboard>) => boolean;
   /** Whether a draw rule applies. A player without moves loses regardless. */
   isDraw: (engine: DraughtsEngine<TBitboard>) => boolean;
   /** Returns the data after a move, which must be legal */
@@ -71,6 +82,7 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
 
   private strategy: DraughtsEngineStrategy<TBitboard>;
 
+  private _captures: DraughtsEngineMove<TBitboard>[] | undefined;
   private _moves: DraughtsEngineMove<TBitboard>[] | undefined;
   private _status: DraughtsStatus | undefined;
 
@@ -93,15 +105,18 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
    * Returns the available moves
    */
   get moves(): DraughtsEngineMove<TBitboard>[] {
-    return (this._moves ??= [...this.strategy.moves(this)]);
+    if (this._moves === undefined) {
+      const { captures } = this;
+      this._moves = captures.length > 0 ? captures : this.strategy.steps(this);
+    }
+    return this._moves;
   }
 
   /**
-   * Generates the available moves one at a time. Cheaper than `moves` if you
-   * may stop before the last one.
+   * Returns the available captures. If there are any, no other move is legal.
    */
-  generateMoves(): Iterable<DraughtsEngineMove<TBitboard>> {
-    return this._moves ?? this.strategy.moves(this);
+  get captures(): DraughtsEngineMove<TBitboard>[] {
+    return (this._captures ??= this.strategy.captures(this));
   }
 
   /**
@@ -141,13 +156,14 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
       throw new Error(`invalid move: ${JSON.stringify(move)}`);
     }
     this.data = this.strategy.move(this, legalMove);
+    this._captures = undefined;
     this._moves = undefined;
     this._status = undefined;
   }
 
   /**
    * Returns a new engine with a move played, leaving this one unchanged
-   * @param move A move from `moves` or `generateMoves`. It is not validated.
+   * @param move A move from `moves`. It is not validated.
    */
   next(move: DraughtsEngineMove<TBitboard>): DraughtsEngine<TBitboard> {
     return new DraughtsEngine(this.strategy.move(this, move), this.strategy);
@@ -164,6 +180,10 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
   findMove(
     move: DraughtsEngineMoveInput<TBitboard>
   ): DraughtsEngineMove<TBitboard> | undefined {
+    // Moves are usually picked from the list, which is quick to recognise
+    const index = (this.moves as unknown[]).indexOf(move);
+    if (index !== -1) return this.moves[index];
+
     const candidates = this.moves.filter((legalMove) =>
       compareMove(move, legalMove)
     );
@@ -177,7 +197,7 @@ export class DraughtsEngine<TBitboard extends Bitboard> {
   }
 
   private getStatus(): DraughtsStatus {
-    if (this.moves.length === 0) {
+    if (!this.strategy.hasMoves(this)) {
       return this.data.player === DraughtsPlayer.LIGHT
         ? DraughtsStatus.DARK_WON
         : DraughtsStatus.LIGHT_WON;

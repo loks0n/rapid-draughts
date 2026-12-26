@@ -6,12 +6,13 @@ import {
   NO_INTERMEDIATES,
 } from '../core/engine';
 import {
+  Direction,
   FlyingKingsBoard,
   getHigh,
   getLow,
+  getLowestBit,
+  hasSquare,
   Ray,
-  toAdvance,
-  toSquares,
 } from './board';
 
 export type FlyingKingsCaptureRules = {
@@ -32,9 +33,10 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
   private readonly board: FlyingKingsBoard<TBitboard>;
   private readonly rules: FlyingKingsCaptureRules;
   private readonly player: DraughtsPlayer;
-  private readonly own: TBitboard;
-  private readonly kingLow: number;
-  private readonly kingHigh: number;
+  private readonly menLow: number;
+  private readonly menHigh: number;
+  private readonly kingsLow: number;
+  private readonly kingsHigh: number;
   private readonly opponentLow: number;
   private readonly opponentHigh: number;
   private emptyLow: number;
@@ -59,65 +61,150 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
     this.rules = rules;
     this.player = player;
     const isLight = player === DraughtsPlayer.LIGHT;
-    this.own = isLight ? light : dark;
+    const own = isLight ? light : dark;
     const opponent = isLight ? dark : light;
-    this.kingLow = getLow(king);
-    this.kingHigh = getHigh(king);
+    const kingLow = getLow(king);
+    const kingHigh = getHigh(king);
+    this.menLow = getLow(own) & ~kingLow;
+    this.menHigh = getHigh(own) & ~kingHigh;
+    this.kingsLow = getLow(own) & kingLow;
+    this.kingsHigh = getHigh(own) & kingHigh;
     this.opponentLow = getLow(opponent);
     this.opponentHigh = getHigh(opponent);
-    this.emptyLow = ~(getLow(light) | getLow(dark));
-    this.emptyHigh = ~(getHigh(light) | getHigh(dark));
+    this.emptyLow = ~(getLow(own) | this.opponentLow);
+    this.emptyHigh = ~(getHigh(own) | this.opponentHigh);
   }
 
-  /** Generates the legal moves. Captures are mandatory. */
-  *generate(): Generator<DraughtsEngineMove<TBitboard>> {
-    const origins = toSquares(this.own);
-
-    for (const origin of origins) this.findCaptures(origin);
-    if (this.captures.length > 0) {
-      yield* this.captures;
-      return;
+  /** Returns the legal captures */
+  getCaptures(): DraughtsEngineMove<TBitboard>[] {
+    let low = 0;
+    let high = 0;
+    for (const direction of this.board.directions) {
+      low |= this.getJumpersLow(direction);
+      high |= this.getJumpersHigh(direction);
     }
-
-    for (const origin of origins) yield* this.getSteps(origin);
+    this.findCaptures(low, 0, false);
+    this.findCaptures(high, 32, false);
+    this.findCaptures(this.kingsLow, 0, true);
+    this.findCaptures(this.kingsHigh, 32, true);
+    return this.captures;
   }
 
-  /** Returns the non-capturing moves from a square */
-  private getSteps(origin: number): DraughtsEngineMove<TBitboard>[] {
-    const { squares, rays, empty } = this.board;
+  /** Returns the moves that don't capture */
+  getSteps(): DraughtsEngineMove<TBitboard>[] {
     const moves: DraughtsEngineMove<TBitboard>[] = [];
-    const isKing = isSet(this.kingLow, this.kingHigh, origin);
     const isLight = this.player === DraughtsPlayer.LIGHT;
-    const first = isKing || isLight ? 0 : 2;
-    const last = isKing || !isLight ? 4 : 2;
-
-    for (let direction = first; direction < last; direction++) {
-      for (const destination of rays[origin][direction]) {
-        if (!isSet(this.emptyLow, this.emptyHigh, destination)) break;
-        moves.push({
-          origin: squares[origin],
-          destination: squares[destination],
-          captures: empty,
-          intermediates: NO_INTERMEDIATES,
-        });
-        if (!isKing) break;
-      }
+    for (const direction of this.board.directions) {
+      if (direction.isUp !== isLight) continue;
+      this.addManSteps(moves, this.getSteppersLow(direction), 0, direction);
+      this.addManSteps(moves, this.getSteppersHigh(direction), 32, direction);
     }
-
+    this.addKingSteps(moves, this.kingsLow, 0);
+    this.addKingSteps(moves, this.kingsHigh, 32);
     return moves;
   }
 
-  private findCaptures(origin: number) {
-    this.origin = origin;
-    const isKing = isSet(this.kingLow, this.kingHigh, origin);
+  /** Whether there is a legal move */
+  hasMoves(): boolean {
+    const isLight = this.player === DraughtsPlayer.LIGHT;
+    for (const direction of this.board.directions) {
+      if (
+        (direction.isUp === isLight &&
+          (this.getSteppersLow(direction) | this.getSteppersHigh(direction)) !==
+            0) ||
+        (this.getJumpersLow(direction) | this.getJumpersHigh(direction)) !== 0
+      ) {
+        return true;
+      }
+    }
+    if ((this.kingsLow | this.kingsHigh) === 0) return false;
+    return this.getSteps().length > 0 || this.getCaptures().length > 0;
+  }
 
-    // The capturing piece can pass over, or land on, the square it came from
+  /** Returns the men on the low squares that can step in a direction */
+  private getSteppersLow(direction: Direction): number {
+    return this.menLow & unshiftLow(direction, this.emptyLow, this.emptyHigh);
+  }
+
+  private getSteppersHigh(direction: Direction): number {
+    return this.menHigh & unshiftHigh(direction, this.emptyLow, this.emptyHigh);
+  }
+
+  /** Returns the men on the low squares that can capture in a direction */
+  private getJumpersLow(direction: Direction): number {
     const { emptyLow, emptyHigh } = this;
-    if (origin < 32) this.emptyLow |= 1 << origin;
-    else this.emptyHigh |= 1 << (origin - 32);
-    this.search(origin, isKing, 0, 0);
-    this.emptyLow = emptyLow;
-    this.emptyHigh = emptyHigh;
+    const low = this.opponentLow & unshiftLow(direction, emptyLow, emptyHigh);
+    const high =
+      this.opponentHigh & unshiftHigh(direction, emptyLow, emptyHigh);
+    return this.menLow & unshiftLow(direction, low, high);
+  }
+
+  private getJumpersHigh(direction: Direction): number {
+    const { emptyLow, emptyHigh } = this;
+    const low = this.opponentLow & unshiftLow(direction, emptyLow, emptyHigh);
+    const high =
+      this.opponentHigh & unshiftHigh(direction, emptyLow, emptyHigh);
+    return this.menHigh & unshiftHigh(direction, low, high);
+  }
+
+  /**
+   * Adds the steps of men in a direction
+   * @param men The men, as one half of a bitboard
+   * @param offset The first square of that half
+   */
+  private addManSteps(
+    moves: DraughtsEngineMove<TBitboard>[],
+    men: number,
+    offset: number,
+    { index }: Direction
+  ) {
+    const { squares, rays, empty } = this.board;
+    for (let bits = men; bits !== 0; bits &= bits - 1) {
+      const origin = offset + getLowestBit(bits);
+      moves.push({
+        origin: squares[origin],
+        destination: squares[rays[origin][index][0]],
+        captures: empty,
+        intermediates: NO_INTERMEDIATES,
+      });
+    }
+  }
+
+  private addKingSteps(
+    moves: DraughtsEngineMove<TBitboard>[],
+    kings: number,
+    offset: number
+  ) {
+    const { squares, rays, empty } = this.board;
+    for (let bits = kings; bits !== 0; bits &= bits - 1) {
+      const origin = offset + getLowestBit(bits);
+      for (const ray of rays[origin]) {
+        for (const destination of ray) {
+          if (!isSet(this.emptyLow, this.emptyHigh, destination)) break;
+          moves.push({
+            origin: squares[origin],
+            destination: squares[destination],
+            captures: empty,
+            intermediates: NO_INTERMEDIATES,
+          });
+        }
+      }
+    }
+  }
+
+  private findCaptures(pieces: number, offset: number, isKing: boolean) {
+    const { emptyLow, emptyHigh } = this;
+    for (let bits = pieces; bits !== 0; bits &= bits - 1) {
+      const origin = offset + getLowestBit(bits);
+      this.origin = origin;
+
+      // The capturing piece can pass over, or land on, the square it came from
+      if (origin < 32) this.emptyLow |= 1 << origin;
+      else this.emptyHigh |= 1 << (origin - 32);
+      this.search(origin, isKing, 0, 0);
+      this.emptyLow = emptyLow;
+      this.emptyHigh = emptyHigh;
+    }
   }
 
   /**
@@ -174,10 +261,9 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
 
   /** Whether a man becomes a king by landing on a square during a capture */
   private isCrowned(square: number): boolean {
-    const { size } = this.board;
     return (
       this.rules.crownsDuringCapture &&
-      toAdvance(size, square, this.player) === size - 1
+      hasSquare(this.board.crowningRanks[this.player], square)
     );
   }
 
@@ -232,7 +318,8 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
     const destination = squares[landing];
     // Different routes can take the same pieces to the same square. They are the
     // same move, unless the piece is only crowned on one of them.
-    for (const [index, move] of this.captures.entries()) {
+    for (let index = 0; index < this.captures.length; index++) {
+      const move = this.captures[index];
       if (
         this.capturesEndAsKing[index] === isKing &&
         move.origin === origin &&
@@ -258,4 +345,31 @@ export class FlyingKingsMoveGenerator<TBitboard extends Bitboard> {
 function isSet(low: number, high: number, square: number): boolean {
   // Shifts only use the lowest five bits of the distance
   return (((square < 32 ? low : high) >>> square) & 1) === 1;
+}
+
+/**
+ * Returns the low squares whose neighbour in a direction is one of the targets.
+ * Moves the targets the other way, one kind of rank at a time.
+ */
+function unshiftLow(
+  { isUp, evenShift, oddShift, evenLow, oddLow }: Direction,
+  low: number,
+  high: number
+): number {
+  return isUp
+    ? ((low << evenShift) & evenLow) | ((low << oddShift) & oddLow)
+    : (((low >>> evenShift) | (high << (32 - evenShift))) & evenLow) |
+        (((low >>> oddShift) | (high << (32 - oddShift))) & oddLow);
+}
+
+/** Returns the high squares whose neighbour in a direction is a target */
+function unshiftHigh(
+  { isUp, evenShift, oddShift, evenHigh, oddHigh }: Direction,
+  low: number,
+  high: number
+): number {
+  return isUp
+    ? (((high << evenShift) | (low >>> (32 - evenShift))) & evenHigh) |
+        (((high << oddShift) | (low >>> (32 - oddShift))) & oddHigh)
+    : ((high >>> evenShift) & evenHigh) | ((high >>> oddShift) & oddHigh);
 }

@@ -120,7 +120,7 @@ function writeWords(key: Int32Array, offset: number, bitboard: Bitboard) {
   if (typeof bitboard === 'number') {
     key[offset] = bitboard;
   } else {
-    key[offset] = bitboard[0];
-    key[offset + 1] = bitboard[1];
+    key[offset] = bitboard.low;
+    key[offset + 1] = bitboard.high;
   }
 }

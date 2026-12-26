@@ -6,7 +6,12 @@ import type {
 import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
 import Mask from '../english/mask';
 import { EnglishDraughtsEngineStrategy } from '../english/engine';
-import { ItalianDraughtsMoveGeneratorFactory } from './move-generation';
+import { getSides, hasSteps } from '../english/move-generation';
+import { isThreefoldRepetition } from '../core/repetition';
+import { getCaptures, hasCaptures } from './move-generation';
+
+// 40 moves by each player, counted in plies
+const DRAW_LIMIT = 80;
 
 export type ItalianDraughtsEngineData = DraughtsEngineData<number>;
 
@@ -15,8 +20,8 @@ export type ItalianDraughtsEngine = DraughtsEngine<number>;
 export const ItalianDraughtsEngineDefaultData: ItalianDraughtsEngineData = {
   player: DraughtsPlayer.LIGHT,
   board: {
-    light: Mask.LIGHT_START,
-    dark: Mask.DARK_START,
+    light: Mask.LIGHT_START >>> 0,
+    dark: Mask.DARK_START >>> 0,
     king: 0,
   },
   stats: {
@@ -28,20 +33,25 @@ export const ItalianDraughtsEngineDefaultData: ItalianDraughtsEngineData = {
 export const ItalianDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
   ...EnglishDraughtsEngineStrategy,
 
-  isDraw(engine: ItalianDraughtsEngine) {
-    const { light, dark, king } = engine.data.board;
+  isDraw({ data }: ItalianDraughtsEngine) {
+    const { light, dark, king } = data.board;
+    const { sinceCapture, sinceNonKingAdvance } = data.stats;
     // Moves are only counted while both players have a king
     return (
-      (light & king) !== 0 &&
-      (dark & king) !== 0 &&
-      EnglishDraughtsEngineStrategy.isDraw(engine)
+      ((light & king) !== 0 &&
+        (dark & king) !== 0 &&
+        sinceCapture >= DRAW_LIMIT &&
+        sinceNonKingAdvance >= DRAW_LIMIT) ||
+      isThreefoldRepetition(data)
     );
   },
 
-  moves(engine: ItalianDraughtsEngine) {
-    const generator = ItalianDraughtsMoveGeneratorFactory.fromEngine(engine);
-    const jumps = generator.getJumps();
-    return jumps.length > 0 ? jumps : generator.getSteps();
+  captures({ data: { player, board } }: ItalianDraughtsEngine) {
+    return getCaptures(player, board);
+  },
+
+  hasMoves({ data: { player, board } }: ItalianDraughtsEngine) {
+    return hasSteps(getSides(player, board)) || hasCaptures(player, board);
   },
 };
 

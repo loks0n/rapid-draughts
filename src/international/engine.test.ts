@@ -1,6 +1,6 @@
+import { isEmptyBitboard } from '../bitwise/bitboard';
 import { assert, describe, test } from 'vitest';
-import { BitwiseLongAlloc as Bitwise } from '../bitwise/long';
-import { DraughtsPlayer, DraughtsStatus } from '../core/engine';
+import { DraughtsStatus } from '../core/engine';
 import { InternationalDraughtsEngine } from './engine';
 import { InternationalDraughts, InternationalDraughtsGame } from './game';
 import {
@@ -8,26 +8,9 @@ import {
   InternationalDraughtsBoard,
 } from './board';
 
-const { LIGHT, DARK } = DraughtsPlayer;
 const { empty } = InternationalDraughtsBoard;
 
-/** Sets up a game from standard notation, e.g. `W:WK3,25:B12` */
-function fromFen(fen: string): InternationalDraughtsGame {
-  const [player, ...sides] = fen.split(':');
-  const board = { W: empty, B: empty, K: empty };
-  for (const side of sides) {
-    for (const piece of side.slice(1).split(',')) {
-      const square = S[Number(piece.replace('K', '')) - 1];
-      const color = side[0] as 'W' | 'B';
-      board[color] = Bitwise.or(board[color], square);
-      if (piece.startsWith('K')) board.K = Bitwise.or(board.K, square);
-    }
-  }
-  return InternationalDraughts.setup({
-    player: player === 'W' ? LIGHT : DARK,
-    board: { light: board.W, dark: board.B, king: board.K },
-  });
-}
+const fromFen = InternationalDraughts.setupFromFEN;
 
 /** Lists moves in standard notation, e.g. `32-28` or `32x23(28)` */
 function notation(game: InternationalDraughtsGame): string[] {
@@ -147,8 +130,8 @@ describe('captures', () => {
     assert.deepEqual(notation(game), ['38x38(22,23,32,33)']);
 
     game.move(game.moves[0]);
-    assert.deepEqual([...game.engine.data.board.light], [...S[37]]);
-    assert.deepEqual([...game.engine.data.board.dark], [0, 0]);
+    assert.deepEqual(game.engine.data.board.light, S[37]);
+    assert.deepEqual(game.engine.data.board.dark, empty);
     assert.equal(game.status, DraughtsStatus.LIGHT_WON);
   });
 
@@ -166,18 +149,18 @@ describe('crowning', () => {
   test('a man that ends on the far rank is crowned', () => {
     const light = fromFen('W:W7:B45');
     play(light, '7-1');
-    assert.deepEqual([...light.engine.data.board.king], [...S[0]]);
+    assert.deepEqual(light.engine.data.board.king, S[0]);
 
     const dark = fromFen('B:W6:B44');
     play(dark, '44-50');
-    assert.deepEqual([...dark.engine.data.board.king], [...S[49]]);
+    assert.deepEqual(dark.engine.data.board.king, S[49]);
   });
 
   test('a man that passes through the far rank is not crowned', () => {
     const game = fromFen('W:W13:B7,8,45');
     assert.deepEqual(notation(game), ['13x11(7,8)']);
     play(game, '13x11');
-    assert.deepEqual([...game.engine.data.board.king], [0, 0]);
+    assert.deepEqual(game.engine.data.board.king, empty);
   });
 });
 
@@ -192,10 +175,10 @@ describe('status', () => {
         const next = game.engine.clone();
         next.move(move);
         const { light, dark } = next.data.board;
-        const isSafe = next.moves.every(
-          ({ captures }) => captures[0] === 0 && captures[1] === 0
+        const isSafe = next.moves.every(({ captures }) =>
+          isEmptyBitboard(captures)
         );
-        return { move, isSafe, key: `${light}:${dark}` };
+        return { move, isSafe, key: JSON.stringify([light, dark]) };
       });
       const [best] = options
         .filter(({ isSafe }) => isSafe)
