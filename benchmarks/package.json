@@ -1,0 +1,27 @@
+{
+  "name": "rapid-draughts-benchmarks",
+  "private": true,
+  "type": "module",
+  "description": "Compares rapid-draughts with the other draughts engines on npm",
+  "scripts": {
+    "start": "npm --prefix .. run build && node index.ts"
+  },
+  "dependencies": {
+    "@ayshrj/checkers.js": "1.0.3",
+    "@johnmorrisdotca/narabe": "1.6.1",
+    "@jortvl/draughts": "0.4.2",
+    "@sagegames/game-draughts": "2.8.1",
+    "@shashka/cli": "0.2.2",
+    "@vnejs/plugins.logics.checkers": "0.2.24",
+    "@ymir-js/checkers": "0.14.0",
+    "aima-checkers": "0.1.13",
+    "amaurycoudr-checkers": "2.9.20",
+    "checkers-lib": "1.0.5",
+    "checkers.js": "0.0.1",
+    "checkersrules": "3.7.0",
+    "dammen": "1.2.3",
+    "dawikk-draughts": "0.2.1",
+    "draughts": "0.2.1",
+    "draughts.js": "0.1.0"
+  }
+}
