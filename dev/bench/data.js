@@ -1,58 +1,8 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798282311874,
+  "lastUpdate": 1798307876476,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
-      {
-        "commit": {
-          "author": {
-            "name": "loks0n",
-            "username": "loks0n"
-          },
-          "committer": {
-            "name": "loks0n",
-            "username": "loks0n"
-          },
-          "id": "d6ebcaf7ccf85d18d3dc490ef1b635504e753866",
-          "message": "fix: english draw counter and shared history",
-          "timestamp": "2026-08-15T22:55:37Z",
-          "url": "https://github.com/loks0n/rapid-draughts/pull/14/commits/d6ebcaf7ccf85d18d3dc490ef1b635504e753866"
-        },
-        "date": 1798252126557,
-        "tool": "customSmallerIsBetter",
-        "benches": [
-          {
-            "name": "Move Generation",
-            "value": 0.03187900000011723,
-            "range": "0.6673289999998815",
-            "unit": "ms"
-          },
-          {
-            "name": "Random Computer (100 moves)",
-            "value": 0.9605180000000928,
-            "range": "2.728637999999819",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 3)",
-            "value": 3.6176419999999325,
-            "range": "3.5914130000001023",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 5)",
-            "value": 12.79695599999991,
-            "range": "0.4622159999998985",
-            "unit": "ms"
-          },
-          {
-            "name": "Alpha-Beta (depth 7)",
-            "value": 139.5750619999999,
-            "range": "2.8144280000005892",
-            "unit": "ms"
-          }
-        ]
-      },
       {
         "commit": {
           "author": {
@@ -1303,6 +1253,74 @@ window.BENCHMARK_DATA = {
             "name": "Russian Alpha-Beta (depth 5)",
             "value": 1.8597649999996975,
             "range": "0.2760700000003453",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "committer": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "id": "3870f1cdfb64f39d3552c4a1b3fa9bac77aacbdb",
+          "message": "build: move to oxfmt, oxlint, tsdown and TypeScript 7",
+          "timestamp": "2026-08-15T22:55:37Z",
+          "url": "https://github.com/loks0n/rapid-draughts/pull/24/commits/3870f1cdfb64f39d3552c4a1b3fa9bac77aacbdb"
+        },
+        "date": 1798307875682,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.009969000000012329,
+            "range": "0.0523380000000202",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 0.29742600000002994,
+            "range": "0.648542999999961",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 0.1266769999999724,
+            "range": "0.3266010000000392",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 0.5364419999999654,
+            "range": "0.9965740000001233",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 4.26833600000009,
+            "range": "8.792689999999993",
+            "unit": "ms"
+          },
+          {
+            "name": "Italian Alpha-Beta (depth 5)",
+            "value": 1.0696780000000672,
+            "range": "0.27620600000000195",
+            "unit": "ms"
+          },
+          {
+            "name": "International Alpha-Beta (depth 5)",
+            "value": 7.445356999999603,
+            "range": "3.7737349999997605",
+            "unit": "ms"
+          },
+          {
+            "name": "Russian Alpha-Beta (depth 5)",
+            "value": 2.4599950000001627,
+            "range": "0.4394260000003669",
             "unit": "ms"
           }
         ]
