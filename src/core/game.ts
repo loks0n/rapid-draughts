@@ -7,6 +7,7 @@ import type {
   DraughtsEngineMoveInput,
   DraughtsStatus,
 } from './engine';
+import { DraughtsNotation, formatFEN } from './notation';
 import { formatBoard } from './utils';
 
 export type DraughtsPiece1D = {
@@ -52,6 +53,7 @@ export type DraughtsAdapter1D<TBitboard extends Bitboard> = {
   toEngineMove: (
     move1D: DraughtsMoveInput1D
   ) => DraughtsEngineMoveInput<TBitboard>;
+  toBitboard: (positions: readonly number[]) => TBitboard;
   toBoard1D: (engineBoard: DraughtsEngineBoard<TBitboard>) => DraughtsBoard1D;
 };
 
@@ -63,15 +65,18 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
   private _moves: DraughtsMove1D[] | undefined;
 
   private readonly adapter: DraughtsAdapter1D<TBitboard>;
+  private readonly notation: DraughtsNotation;
 
   constructor(
     engine: DraughtsEngine<TBitboard>,
     history: DraughtsGameHistory1D,
-    adapter: DraughtsAdapter1D<TBitboard>
+    adapter: DraughtsAdapter1D<TBitboard>,
+    notation: DraughtsNotation
   ) {
     this.engine = engine;
     this.history = history;
     this.adapter = adapter;
+    this.notation = notation;
   }
 
   /**
@@ -93,6 +98,13 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
    */
   get board(): DraughtsBoard1D {
     return (this._board ??= this.adapter.toBoard1D(this.engine.data.board));
+  }
+
+  /**
+   * Get the current position in FEN, e.g. `W:W31,K40:B1,2`
+   */
+  get fen(): string {
+    return formatFEN(this.board, this.player, this.notation);
   }
 
   /**

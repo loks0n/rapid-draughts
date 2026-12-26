@@ -38,7 +38,14 @@ export function createFlyingKingsAdapter1D<TBitboard extends Bitboard>(
     return positions[0];
   };
 
+  const toBitboard = (positions: readonly number[]): TBitboard => {
+    positions.forEach((position) => toBitSquare(position, 'position'));
+    return fromSquares(layout, positions);
+  };
+
   return {
+    toBitboard,
+
     toMove1D(engineMove: DraughtsEngineMove<TBitboard>): DraughtsMove1D {
       return {
         origin: toPosition(engineMove.origin, 'origin'),
@@ -53,11 +60,10 @@ export function createFlyingKingsAdapter1D<TBitboard extends Bitboard>(
     toEngineMove(
       move: DraughtsMoveInput1D
     ): DraughtsEngineMoveInput<TBitboard> {
-      move.captures.forEach((capture) => toBitSquare(capture, 'capture'));
       return {
         origin: toBitSquare(move.origin, 'origin'),
         destination: toBitSquare(move.destination, 'destination'),
-        captures: fromSquares(layout, move.captures),
+        captures: toBitboard(move.captures),
         intermediates: move.intermediates?.map((position) =>
           toBitSquare(position, 'intermediate')
         ),
