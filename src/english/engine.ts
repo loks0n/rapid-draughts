@@ -106,12 +106,10 @@ export const EnglishDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
       )
     );
 
-    // Add the destination to the king board
-    if (BitwiseNumber.and(move.destination, engine.data.board.king)) {
-      board.king = BitwiseNumber.or(board.king, move.destination);
-      stats.sinceNonKingAdvance = 0;
-    } else {
+    if (isKing) {
       stats.sinceNonKingAdvance += 1;
+    } else {
+      stats.sinceNonKingAdvance = 0;
     }
 
     if (move.captures) {
