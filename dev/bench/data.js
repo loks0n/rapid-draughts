@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798253815459,
+  "lastUpdate": 1798254314617,
   "repoUrl": "https://github.com/loks0n/rapid-draughts",
   "entries": {
     "Performance Benchmarks": [
@@ -775,6 +775,74 @@ window.BENCHMARK_DATA = {
             "name": "International Alpha-Beta (depth 5)",
             "value": 14.385361999999986,
             "range": "3.0090880000000197",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "committer": {
+            "name": "loks0n",
+            "username": "loks0n"
+          },
+          "id": "81d1be707577889b64a4daea2cbc18b4841b2f35",
+          "message": "feat: add russian draughts",
+          "timestamp": "2026-08-15T22:55:37Z",
+          "url": "https://github.com/loks0n/rapid-draughts/pull/18/commits/81d1be707577889b64a4daea2cbc18b4841b2f35"
+        },
+        "date": 1798254313955,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Move Generation",
+            "value": 0.011819000000059532,
+            "range": "0.4451720000000705",
+            "unit": "ms"
+          },
+          {
+            "name": "Random Computer (100 moves)",
+            "value": 0.6517059999999901,
+            "range": "2.088577999999984",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 3)",
+            "value": 0.5509100000000444,
+            "range": "0.5094799999999395",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 5)",
+            "value": 1.504652999999962,
+            "range": "1.4867629999999963",
+            "unit": "ms"
+          },
+          {
+            "name": "Alpha-Beta (depth 7)",
+            "value": 4.580384999999978,
+            "range": "1.0908079999996971",
+            "unit": "ms"
+          },
+          {
+            "name": "Italian Alpha-Beta (depth 5)",
+            "value": 6.67197299999998,
+            "range": "3.447240999999849",
+            "unit": "ms"
+          },
+          {
+            "name": "International Alpha-Beta (depth 5)",
+            "value": 14.453592999999955,
+            "range": "0.757378000000017",
+            "unit": "ms"
+          },
+          {
+            "name": "Russian Alpha-Beta (depth 5)",
+            "value": 3.7395409999999174,
+            "range": "2.167662000000064",
             "unit": "ms"
           }
         ]
