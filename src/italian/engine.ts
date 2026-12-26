@@ -1,7 +1,6 @@
 import { BitwiseNumber } from '../bitwise/number';
 import type {
   DraughtsEngineData,
-  DraughtsEngineMove,
   DraughtsEngineStrategy,
 } from '../core/engine';
 import { DraughtsEngine, DraughtsPlayer, DraughtsStatus } from '../core/engine';
@@ -56,21 +55,6 @@ export const ItalianDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
     const generator = ItalianDraughtsMoveGeneratorFactory.fromEngine(engine);
     const jumps = generator.getJumps();
     return jumps.length > 0 ? jumps : generator.getSteps();
-  },
-
-  move(engine: ItalianDraughtsEngine, move: DraughtsEngineMove<number>) {
-    const data = EnglishDraughtsEngineStrategy.move(engine, move);
-    const manMoved = !BitwiseNumber.and(move.origin, engine.data.board.king);
-    return {
-      ...data,
-      stats: {
-        ...data.stats,
-        // the inherited english strategy never resets this counter
-        sinceNonKingAdvance: manMoved
-          ? 0
-          : engine.data.stats.sinceNonKingAdvance + 1,
-      },
-    };
   },
 };
 
