@@ -131,7 +131,12 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
    * @param move The move to make in 1D representation
    */
   move(move: DraughtsMoveInput1D) {
-    const engineMove = this.engine.findMove(this.adapter.toEngineMove(move));
+    // Moves are usually picked from the list, in which case they are legal
+    const index = (this._moves as unknown[] | undefined)?.indexOf(move) ?? -1;
+    const engineMove =
+      index !== -1
+        ? this.engine.moves[index]
+        : this.engine.findMove(this.adapter.toEngineMove(move));
     if (engineMove === undefined) {
       throw new Error(`invalid move: ${JSON.stringify(move)}`);
     }

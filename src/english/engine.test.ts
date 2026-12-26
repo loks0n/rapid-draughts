@@ -366,10 +366,8 @@ describe('draw counters', () => {
   test('a man move resets sinceNonKingAdvance', () => {
     const engine = EngineFactory.setup({ stats });
     engine.move({ origin: S[3], destination: S[2], captures: 0 });
-    assert.deepEqual(engine.data.stats, {
-      sinceCapture: 79,
-      sinceNonKingAdvance: 0,
-    });
+    assert.equal(engine.data.stats.sinceCapture, 79);
+    assert.equal(engine.data.stats.sinceNonKingAdvance, 0);
     assert.equal(engine.status, DraughtsStatus.PLAYING);
   });
 
@@ -391,24 +389,32 @@ describe('draw counters', () => {
       stats,
     });
     engine.move({ origin: S[21], destination: S[22], captures: 0 });
-    assert.deepEqual(engine.data.stats, {
-      sinceCapture: 79,
-      sinceNonKingAdvance: 79,
-    });
+    assert.equal(engine.data.stats.sinceCapture, 79);
+    assert.equal(engine.data.stats.sinceNonKingAdvance, 79);
   });
 
+  const shuffle = [
+    { origin: S[0], destination: S[1], captures: 0 },
+    { origin: S[11], destination: S[10], captures: 0 },
+    { origin: S[1], destination: S[0], captures: 0 },
+    { origin: S[10], destination: S[11], captures: 0 },
+  ];
+  const kings = {
+    player: DraughtsPlayer.LIGHT,
+    board: { light: S[0], dark: S[11], king: BitwiseNumber.or(S[0], S[11]) },
+  };
+
   test('the game is drawn after 40 king moves by each player', () => {
-    const engine = EngineFactory.setup({
-      player: DraughtsPlayer.LIGHT,
-      board: { light: S[0], dark: S[11], king: BitwiseNumber.or(S[0], S[11]) },
-    });
-    const shuffle = [
-      { origin: S[0], destination: S[1], captures: 0 },
-      { origin: S[11], destination: S[10], captures: 0 },
-      { origin: S[1], destination: S[0], captures: 0 },
-      { origin: S[10], destination: S[11], captures: 0 },
-    ];
-    for (let ply = 0; ply < 80; ply++) {
+    const engine = EngineFactory.setup({ ...kings, stats });
+    engine.move(shuffle[0]);
+    assert.equal(engine.status, DraughtsStatus.PLAYING);
+    engine.move(shuffle[1]);
+    assert.equal(engine.status, DraughtsStatus.DRAW);
+  });
+
+  test('a position that occurs three times is drawn', () => {
+    const engine = EngineFactory.setup(kings);
+    for (let ply = 0; ply < 8; ply++) {
       assert.equal(engine.status, DraughtsStatus.PLAYING);
       engine.move(shuffle[ply % 4]);
     }

@@ -1,151 +1,106 @@
-import { BitwiseNumber } from '../bitwise/number';
-import { DraughtsEngineMove, DraughtsPlayer } from '../core/engine';
 import {
-  EnglishDraughtsMoveGenerator,
-  JumpChain,
-  toEngineMoves,
+  DraughtsEngineBoard,
+  DraughtsEngineMove,
+  DraughtsPlayer,
+} from '../core/engine';
+import {
+  addCapture,
+  EnglishDraughtsSides,
+  getJumpers,
+  visitCaptures,
 } from '../english/move-generation';
-import { ItalianDraughtsEngine } from './engine';
 
-export type ItalianDraughtsBoardIntermediates = {
-  /** Own men that move up the board */
-  forwardMen: number;
-  /** Own men that move down the board */
-  backwardMen: number;
-  king: number;
-  opponent: number;
-  opponentKing: number;
-  empty: number;
+type Capture = {
+  readonly origin: number;
+  readonly route: readonly number[];
+  readonly taken: readonly number[];
+  readonly isByKing: boolean;
 };
-
-type RankedChain = JumpChain & { originIsKing: boolean };
 
 /**
  * Pieces move and jump as in English Draughts, except that men can't capture
- * kings, and that only the highest ranked captures are legal.
+ * kings, so men and kings each see a different opponent.
  */
-export class ItalianDraughtsMoveGenerator {
-  private readonly intermediates: ItalianDraughtsBoardIntermediates;
-
-  constructor(intermediates: ItalianDraughtsBoardIntermediates) {
-    this.intermediates = intermediates;
-  }
-
-  /** Returns the legal captures */
-  getJumps(): DraughtsEngineMove<number>[] {
-    const { forwardMen, backwardMen, king, opponent, opponentKing, empty } =
-      this.intermediates;
-
-    const men = new EnglishDraughtsMoveGenerator({
-      forward: forwardMen,
-      backward: backwardMen,
-      opponent: opponent & ~opponentKing,
+function getCapturingSides(
+  player: DraughtsPlayer,
+  { light, dark, king }: DraughtsEngineBoard<number>
+): { men: EnglishDraughtsSides; kings: EnglishDraughtsSides } {
+  const isLight = player === DraughtsPlayer.LIGHT;
+  const own = isLight ? light : dark;
+  const opponent = isLight ? dark : light;
+  const ownMen = own & ~king;
+  const ownKings = own & king;
+  const empty = ~(light | dark);
+  return {
+    men: {
+      forward: isLight ? ownMen : 0,
+      backward: isLight ? 0 : ownMen,
+      opponent: opponent & ~king,
       empty,
-    });
-    const kings = new EnglishDraughtsMoveGenerator({
-      forward: king,
-      backward: king,
-      opponent,
-      empty,
-    });
-
-    const chains = [
-      ...getRankedChains(men, false),
-      ...getRankedChains(kings, true),
-    ];
-    return toEngineMoves(keepLegalChains(chains, opponentKing));
-  }
-
-  /** Returns the non-capturing moves */
-  getSteps(): DraughtsEngineMove<number>[] {
-    const { forwardMen, backwardMen, king, opponent, empty } =
-      this.intermediates;
-    const generator = new EnglishDraughtsMoveGenerator({
-      forward: BitwiseNumber.or(forwardMen, king),
-      backward: BitwiseNumber.or(backwardMen, king),
-      opponent,
-      empty,
-    });
-    return BitwiseNumber.decompose(generator.getMovers()).flatMap((mover) =>
-      generator.getMovesFromOrigin(mover)
-    );
-  }
+    },
+    kings: { forward: ownKings, backward: ownKings, opponent, empty },
+  };
 }
 
-function getRankedChains(
-  generator: EnglishDraughtsMoveGenerator,
-  originIsKing: boolean
-): RankedChain[] {
-  return BitwiseNumber.decompose(generator.getJumpers()).flatMap((origin) =>
-    generator.getJumpChains(origin).map((chain) => ({ ...chain, originIsKing }))
-  );
+export function hasCaptures(
+  player: DraughtsPlayer,
+  board: DraughtsEngineBoard<number>
+): boolean {
+  const { men, kings } = getCapturingSides(player, board);
+  return (getJumpers(men) | getJumpers(kings)) !== 0;
 }
 
-function keepLegalChains(
-  chains: RankedChain[],
-  opponentKing: number
-): RankedChain[] {
-  let best: RankedChain[] = [];
-  for (const chain of chains) {
-    const rank =
-      best.length === 0 ? 1 : rankCaptureChains(chain, best[0], opponentKing);
-    if (rank > 0) best = [chain];
-    else if (rank === 0) best.push(chain);
+/** Returns the captures with the highest rank, which are the only legal ones */
+export function getCaptures(
+  player: DraughtsPlayer,
+  board: DraughtsEngineBoard<number>
+): DraughtsEngineMove<number>[] {
+  const { men, kings } = getCapturingSides(player, board);
+
+  let best: Capture[] = [];
+  const collect = (isByKing: boolean) => {
+    visitCaptures(isByKing ? kings : men, (origin, route, taken) => {
+      const capture = { origin, route, taken, isByKing };
+      const rank =
+        best.length === 0 ? 1 : rankCaptures(capture, best[0], board.king);
+      if (rank < 0) return;
+      if (rank > 0) best = [];
+      best.push({ ...capture, route: route.slice(), taken: taken.slice() });
+    });
+  };
+  collect(false);
+  collect(true);
+
+  const moves: DraughtsEngineMove<number>[] = [];
+  for (const { origin, route, taken } of best) {
+    addCapture(moves, origin, route, taken);
   }
-  return best;
+  return moves;
 }
 
 /**
- * Positive when the first chain outranks the second, negative when the second
+ * Positive when the first capture outranks the second, negative when the second
  * does, zero when they tie. Follows FID articles 1.1.6.6 to 1.1.6.10.
  */
-function rankCaptureChains(
-  first: RankedChain,
-  second: RankedChain,
-  opponentKing: number
-): number {
+function rankCaptures(first: Capture, second: Capture, king: number): number {
   // More captured pieces outranks fewer
-  if (first.orderedCaptures.length !== second.orderedCaptures.length) {
-    return first.orderedCaptures.length - second.orderedCaptures.length;
+  if (first.taken.length !== second.taken.length) {
+    return first.taken.length - second.taken.length;
   }
 
   // Moving a king outranks moving a man
-  if (first.originIsKing !== second.originIsKing) {
-    return first.originIsKing ? 1 : -1;
-  }
+  if (first.isByKing !== second.isByKing) return first.isByKing ? 1 : -1;
 
   // More captured kings outranks fewer
-  const isKing = (capture: number) =>
-    BitwiseNumber.and(capture, opponentKing) !== 0;
-  const firstKings = first.orderedCaptures.map(isKing);
-  const secondKings = second.orderedCaptures.map(isKing);
-  const kingCountDifference =
-    firstKings.filter(Boolean).length - secondKings.filter(Boolean).length;
-  if (kingCountDifference !== 0) return kingCountDifference;
+  const isKing = (piece: number) => (piece & king) !== 0;
+  const difference =
+    first.taken.filter(isKing).length - second.taken.filter(isKing).length;
+  if (difference !== 0) return difference;
 
-  // Taking a king earlier in the chain outranks taking one later
-  for (const [index, takesKing] of firstKings.entries()) {
-    if (takesKing !== secondKings[index]) return takesKing ? 1 : -1;
+  // Taking a king earlier outranks taking one later
+  for (let index = 0; index < first.taken.length; index++) {
+    const takesKing = isKing(first.taken[index]);
+    if (takesKing !== isKing(second.taken[index])) return takesKing ? 1 : -1;
   }
-
   return 0;
 }
-
-export const ItalianDraughtsMoveGeneratorFactory = {
-  fromEngine(engine: ItalianDraughtsEngine): ItalianDraughtsMoveGenerator {
-    const { player, board } = engine.data;
-    const isLight = player === DraughtsPlayer.LIGHT;
-    const own = isLight ? board.light : board.dark;
-    const opponent = isLight ? board.dark : board.light;
-    const men = BitwiseNumber.and(own, BitwiseNumber.not(board.king));
-
-    return new ItalianDraughtsMoveGenerator({
-      forwardMen: isLight ? men : 0,
-      backwardMen: isLight ? 0 : men,
-      king: BitwiseNumber.and(own, board.king),
-      opponent,
-      opponentKing: BitwiseNumber.and(opponent, board.king),
-      empty: BitwiseNumber.not(BitwiseNumber.or(board.light, board.dark)),
-    });
-  },
-};

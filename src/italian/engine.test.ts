@@ -390,6 +390,24 @@ describe('captures that end where they began', () => {
 });
 
 describe('draw', () => {
+  test('a position that occurs three times is drawn', () => {
+    const engine = EngineFactory.setup({
+      board: { light: S[0], dark: S[11], king: (S[0] | S[11]) >>> 0 },
+      player: DraughtsPlayer.LIGHT,
+    });
+    const shuffle = [
+      { origin: S[0], destination: S[1], captures: 0 },
+      { origin: S[11], destination: S[10], captures: 0 },
+      { origin: S[1], destination: S[0], captures: 0 },
+      { origin: S[10], destination: S[11], captures: 0 },
+    ];
+    for (let ply = 0; ply < 8; ply++) {
+      assert.equal(engine.status, DraughtsStatus.PLAYING);
+      engine.move(shuffle[ply % 4]);
+    }
+    assert.equal(engine.status, DraughtsStatus.DRAW);
+  });
+
   test('draws after 80 plies without captures or man moves', () => {
     const engine = EngineFactory.setup({
       board: {

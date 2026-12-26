@@ -1,6 +1,4 @@
-import { IBitwiseOps } from './types';
-
-export const BitwiseNumber: IBitwiseOps<number> = {
+export const BitwiseNumber = {
   and(a: number, b: number): number {
     return (a & b) >>> 0;
   },
@@ -44,4 +42,4 @@ export const BitwiseNumber: IBitwiseOps<number> = {
     }
     return result;
   },
-} as IBitwiseOps<number>;
+};

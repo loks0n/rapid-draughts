@@ -1,174 +1,215 @@
-import { BitwiseNumber } from '../bitwise/number';
 import {
+  DraughtsEngineBoard,
   DraughtsEngineMove,
   DraughtsPlayer,
   NO_INTERMEDIATES,
 } from '../core/engine';
 import { compareMove } from '../core/utils';
-import { EnglishDraughtsEngine } from './engine';
 import Mask from './mask';
 
-export type EnglishDraughtsBoardIntermediates = {
+/** The pieces on the board, from the side of the player to move */
+export type EnglishDraughtsSides = {
   /** Own pieces that move up the board */
-  forward: number;
+  readonly forward: number;
   /** Own pieces that move down the board */
-  backward: number;
-  opponent: number;
-  empty: number;
+  readonly backward: number;
+  readonly opponent: number;
+  readonly empty: number;
 };
 
-/** A complete capture, with the pieces in the order they are taken */
-export type JumpChain = DraughtsEngineMove<number> & {
-  readonly orderedCaptures: readonly number[];
-};
+/**
+ * Called for every complete capture
+ * @param route The squares landed on, the last of which is the destination
+ * @param taken The captured pieces, in order
+ */
+export type CaptureVisitor = (
+  origin: number,
+  route: readonly number[],
+  taken: readonly number[]
+) => void;
 
-type Direction = {
-  /** The squares that have a neighbour in this direction */
-  readonly mask: number;
-  /** The left rotation that moves a piece one square in this direction */
-  readonly shift: number;
-};
+const { FORWARD_LEFT, FORWARD_RIGHT, BACKWARD_LEFT, BACKWARD_RIGHT } = Mask;
 
-const FORWARD: readonly Direction[] = [
-  { mask: Mask.FORWARD_LEFT, shift: 7 },
-  { mask: Mask.FORWARD_RIGHT, shift: 1 },
-];
-const BACKWARD: readonly Direction[] = [
-  { mask: Mask.BACKWARD_LEFT, shift: 31 },
-  { mask: Mask.BACKWARD_RIGHT, shift: 25 },
-];
-const BOTH = [...FORWARD, ...BACKWARD];
+// The left rotations that move a piece one square in each direction
+const FORWARD_LEFT_SHIFT = 7;
+const FORWARD_RIGHT_SHIFT = 1;
+const BACKWARD_LEFT_SHIFT = 31;
+const BACKWARD_RIGHT_SHIFT = 25;
 
-const { rotLeft, rotRight } = BitwiseNumber;
-
-export class EnglishDraughtsMoveGenerator {
-  private readonly forward: number;
-  private readonly backward: number;
-  private readonly opponent: number;
-  private readonly empty: number;
-
-  constructor(intermediates: EnglishDraughtsBoardIntermediates) {
-    this.forward = intermediates.forward;
-    this.backward = intermediates.backward;
-    this.opponent = intermediates.opponent;
-    this.empty = intermediates.empty;
-  }
-
-  /** Returns the pieces that can capture */
-  getJumpers(): number {
-    let jumpers = 0;
-    for (const { mask, shift } of FORWARD) {
-      const captures = rotRight(this.empty, shift) & this.opponent & mask;
-      jumpers |= rotRight(captures, shift) & this.forward & mask;
-    }
-    for (const { mask, shift } of BACKWARD) {
-      const captures = rotRight(this.empty, shift) & this.opponent & mask;
-      jumpers |= rotRight(captures, shift) & this.backward & mask;
-    }
-    return jumpers >>> 0;
-  }
-
-  /** Returns the pieces that can move without capturing */
-  getMovers(): number {
-    let movers = 0;
-    for (const { mask, shift } of FORWARD) {
-      movers |= rotRight(this.empty, shift) & this.forward & mask;
-    }
-    for (const { mask, shift } of BACKWARD) {
-      movers |= rotRight(this.empty, shift) & this.backward & mask;
-    }
-    return movers >>> 0;
-  }
-
-  getMovesFromOrigin(origin: number): DraughtsEngineMove<number>[] {
-    const moves: DraughtsEngineMove<number>[] = [];
-    for (const { mask, shift } of this.getDirections(origin)) {
-      const destination = (rotLeft(origin & mask, shift) & this.empty) >>> 0;
-      if (destination === 0) continue;
-      moves.push({
-        origin,
-        destination,
-        captures: 0,
-        intermediates: NO_INTERMEDIATES,
-      });
-    }
-    return moves;
-  }
-
-  getJumpsFromOrigin(origin: number): DraughtsEngineMove<number>[] {
-    return toEngineMoves(this.getJumpChains(origin));
-  }
-
-  /** Returns every route a piece can capture by, each as long as it can be */
-  getJumpChains(origin: number): JumpChain[] {
-    const directions = this.getDirections(origin);
-    // The jumping piece can pass over, or land on, the square it came from
-    const empty = this.empty | origin;
-    const chains: JumpChain[] = [];
-    const orderedCaptures: number[] = [];
-    const route: number[] = [];
-
-    const search = (square: number, captures: number) => {
-      const opponent = this.opponent & ~captures;
-      let isComplete = true;
-
-      for (const { mask, shift } of directions) {
-        const capture = rotLeft(square & mask, shift) & opponent;
-        const landing = (rotLeft(capture & mask, shift) & empty) >>> 0;
-        if (landing === 0) continue;
-
-        isComplete = false;
-        orderedCaptures.push(capture >>> 0);
-        route.push(landing);
-        search(landing, captures | capture);
-        orderedCaptures.pop();
-        route.pop();
-      }
-
-      if (isComplete && captures !== 0) {
-        chains.push({
-          origin,
-          destination: square,
-          captures: captures >>> 0,
-          intermediates:
-            route.length > 1 ? route.slice(0, -1) : NO_INTERMEDIATES,
-          orderedCaptures: orderedCaptures.slice(),
-        });
-      }
-    };
-    search(origin, 0);
-
-    return chains;
-  }
-
-  private getDirections(origin: number): readonly Direction[] {
-    if ((origin & this.forward) === 0) return BACKWARD;
-    return (origin & this.backward) === 0 ? FORWARD : BOTH;
-  }
+export function getSides(
+  player: DraughtsPlayer,
+  { light, dark, king }: DraughtsEngineBoard<number>
+): EnglishDraughtsSides {
+  const isLight = player === DraughtsPlayer.LIGHT;
+  return {
+    forward: isLight ? light : dark & king,
+    backward: isLight ? light & king : dark,
+    opponent: isLight ? dark : light,
+    empty: ~(light | dark),
+  };
 }
 
-/** Drops routes that take the same pieces to the same square as another */
-export function toEngineMoves(
-  chains: readonly JumpChain[]
+/** Moves every piece one square, except those that would leave the board */
+function shift(pieces: number, mask: number, rotation: number): number {
+  const moving = pieces & mask;
+  return (moving << rotation) | (moving >>> (32 - rotation));
+}
+
+/** Returns the squares whose neighbour in a direction is one of the targets */
+function unshift(targets: number, mask: number, rotation: number): number {
+  return ((targets >>> rotation) | (targets << (32 - rotation))) & mask;
+}
+
+/** Returns the squares from which a target is one jump away in a direction */
+function unjump(
+  empty: number,
+  opponent: number,
+  mask: number,
+  rotation: number
+): number {
+  return unshift(unshift(empty, mask, rotation) & opponent, mask, rotation);
+}
+
+/** Returns the pieces that can capture */
+export function getJumpers(sides: EnglishDraughtsSides): number {
+  const { forward, backward, opponent, empty } = sides;
+  return (
+    ((unjump(empty, opponent, FORWARD_LEFT, FORWARD_LEFT_SHIFT) |
+      unjump(empty, opponent, FORWARD_RIGHT, FORWARD_RIGHT_SHIFT)) &
+      forward) |
+    ((unjump(empty, opponent, BACKWARD_LEFT, BACKWARD_LEFT_SHIFT) |
+      unjump(empty, opponent, BACKWARD_RIGHT, BACKWARD_RIGHT_SHIFT)) &
+      backward)
+  );
+}
+
+/** Whether a piece can move without capturing */
+export function hasSteps(sides: EnglishDraughtsSides): boolean {
+  const { forward, backward, empty } = sides;
+  return (
+    (((unshift(empty, FORWARD_LEFT, FORWARD_LEFT_SHIFT) |
+      unshift(empty, FORWARD_RIGHT, FORWARD_RIGHT_SHIFT)) &
+      forward) |
+      ((unshift(empty, BACKWARD_LEFT, BACKWARD_LEFT_SHIFT) |
+        unshift(empty, BACKWARD_RIGHT, BACKWARD_RIGHT_SHIFT)) &
+        backward)) !==
+    0
+  );
+}
+
+/** Returns the moves that don't capture */
+export function getSteps(
+  sides: EnglishDraughtsSides
 ): DraughtsEngineMove<number>[] {
+  const { forward, backward, empty } = sides;
   const moves: DraughtsEngineMove<number>[] = [];
-  for (const chain of chains) {
-    if (moves.some((move) => compareMove(move, chain))) continue;
-    const { origin, destination, captures, intermediates } = chain;
-    moves.push({ origin, destination, captures, intermediates });
+  if (forward !== 0) {
+    addSteps(moves, forward, empty, FORWARD_LEFT, FORWARD_LEFT_SHIFT);
+    addSteps(moves, forward, empty, FORWARD_RIGHT, FORWARD_RIGHT_SHIFT);
+  }
+  if (backward !== 0) {
+    addSteps(moves, backward, empty, BACKWARD_LEFT, BACKWARD_LEFT_SHIFT);
+    addSteps(moves, backward, empty, BACKWARD_RIGHT, BACKWARD_RIGHT_SHIFT);
   }
   return moves;
 }
 
-export const EnglishDraughtsMoveGeneratorFactory = {
-  fromEngine(engine: EnglishDraughtsEngine): EnglishDraughtsMoveGenerator {
-    const { player, board } = engine.data;
-    const isLight = player === DraughtsPlayer.LIGHT;
-    return new EnglishDraughtsMoveGenerator({
-      forward: isLight ? board.light : board.dark & board.king,
-      backward: isLight ? board.light & board.king : board.dark,
-      opponent: isLight ? board.dark : board.light,
-      empty: ~(board.light | board.dark),
+function addSteps(
+  moves: DraughtsEngineMove<number>[],
+  pieces: number,
+  empty: number,
+  mask: number,
+  rotation: number
+) {
+  let origins = unshift(empty, mask, rotation) & pieces;
+  while (origins !== 0) {
+    const origin = origins & -origins;
+    origins ^= origin;
+    moves.push({
+      origin: origin >>> 0,
+      destination: shift(origin, mask, rotation) >>> 0,
+      captures: 0,
+      intermediates: NO_INTERMEDIATES,
     });
-  },
-};
+  }
+}
+
+/** Finds every way to capture, each going on for as long as it can */
+export function visitCaptures(
+  sides: EnglishDraughtsSides,
+  visit: CaptureVisitor
+) {
+  let jumpers = getJumpers(sides);
+  if (jumpers === 0) return;
+
+  const route: number[] = [];
+  const taken: number[] = [];
+
+  while (jumpers !== 0) {
+    const origin = jumpers & -jumpers;
+    jumpers ^= origin;
+    const isForward = (origin & sides.forward) !== 0;
+    const isBackward = (origin & sides.backward) !== 0;
+    // The capturing piece can pass over, or land on, the square it came from
+    const empty = sides.empty | origin;
+
+    const jump = (
+      square: number,
+      opponent: number,
+      mask: number,
+      rotation: number
+    ): boolean => {
+      const over = shift(square, mask, rotation) & opponent;
+      const landing = shift(over, mask, rotation) & empty;
+      if (landing === 0) return false;
+
+      route.push(landing >>> 0);
+      taken.push(over >>> 0);
+      if (!search(landing, opponent ^ over)) {
+        visit(origin >>> 0, route, taken);
+      }
+      route.pop();
+      taken.pop();
+      return true;
+    };
+
+    /** Returns whether the capture can go on from a square */
+    const search = (square: number, opponent: number): boolean => {
+      let canJump = false;
+      if (isForward) {
+        if (jump(square, opponent, FORWARD_LEFT, FORWARD_LEFT_SHIFT))
+          canJump = true;
+        if (jump(square, opponent, FORWARD_RIGHT, FORWARD_RIGHT_SHIFT))
+          canJump = true;
+      }
+      if (isBackward) {
+        if (jump(square, opponent, BACKWARD_LEFT, BACKWARD_LEFT_SHIFT))
+          canJump = true;
+        if (jump(square, opponent, BACKWARD_RIGHT, BACKWARD_RIGHT_SHIFT))
+          canJump = true;
+      }
+      return canJump;
+    };
+
+    search(origin, sides.opponent);
+  }
+}
+
+/** Adds a capture, unless another route takes the same pieces to the same square */
+export function addCapture(
+  moves: DraughtsEngineMove<number>[],
+  origin: number,
+  route: readonly number[],
+  taken: readonly number[]
+) {
+  let captures = 0;
+  for (const piece of taken) captures |= piece;
+
+  const move = {
+    origin,
+    destination: route[route.length - 1],
+    captures: captures >>> 0,
+    intermediates: route.length > 1 ? route.slice(0, -1) : NO_INTERMEDIATES,
+  };
+  if (!moves.some((other) => compareMove(other, move))) moves.push(move);
+}

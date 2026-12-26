@@ -1,6 +1,9 @@
+import { isEmptyBitboard } from '../bitwise/bitboard';
+import { isThreefoldRepetition } from '../core/repetition';
 import { BitwiseNumber } from '../bitwise/number';
 import { Bitboard } from '../bitwise/types';
 import {
+  DraughtsEngine,
   DraughtsEngineBoard,
   DraughtsEngineData,
   DraughtsEngineStrategy,
@@ -11,15 +14,12 @@ import {
   fromSquares,
   getHigh,
   getLow,
-  toAdvance,
-  toSquares,
+  overlaps,
 } from './board';
 import {
   FlyingKingsCaptureRules,
   FlyingKingsMoveGenerator,
 } from './move-generation';
-
-const REPETITION_LIMIT = 3;
 
 /** Limits are in plies, so they are twice the number of moves each player gets */
 export type FlyingKingsDrawRules<TBitboard extends Bitboard> = {
@@ -60,134 +60,122 @@ export function createFlyingKingsStrategy<TBitboard extends Bitboard>(
   captureRules: FlyingKingsCaptureRules,
   drawRules: FlyingKingsDrawRules<TBitboard>
 ): DraughtsEngineStrategy<TBitboard> {
-  const { create, size } = layout;
+  const { create, crowningRanks, empty } = layout;
+  const { kingMovesLimit, getEndgameLimit, mainRoad } = drawRules;
 
-  const isOnFarRank = (bitboard: TBitboard, player: DraughtsPlayer) => {
-    const [square] = toSquares(bitboard);
-    return toAdvance(size, square, player) === size - 1;
-  };
+  const createGenerator = ({ data }: DraughtsEngine<TBitboard>) =>
+    new FlyingKingsMoveGenerator(layout, captureRules, data);
 
   return {
-    isDraw({ data: { player, board, stats } }) {
-      if (
-        stats.sinceCapture >= drawRules.kingMovesLimit &&
-        stats.sinceNonKingAdvance >= drawRules.kingMovesLimit
-      ) {
-        return true;
-      }
+    isDraw({ data }) {
+      const { board, stats } = data;
+      // Every limit is about endgames with kings
+      if (isEmptyBitboard(board.king)) return false;
 
-      const endgameLimit = drawRules.getEndgameLimit(board);
-      if (
-        endgameLimit !== undefined &&
-        (stats.sinceEndgame ?? 0) >= endgameLimit
-      ) {
-        return true;
-      }
-
-      if (
-        drawRules.mainRoad &&
-        (stats.sinceMainRoad ?? 0) >= drawRules.mainRoad.limit
-      ) {
-        return true;
-      }
-
-      const positions = stats.positions ?? [];
-      if (positions.length < REPETITION_LIMIT) return false;
-      const current = getPositionKey(player, board);
+      const endgameLimit = getEndgameLimit(board);
       return (
-        positions.filter((key) => key === current).length >= REPETITION_LIMIT
+        (stats.sinceCapture >= kingMovesLimit &&
+          stats.sinceNonKingAdvance >= kingMovesLimit) ||
+        (endgameLimit !== undefined &&
+          (stats.sinceEndgame ?? 0) >= endgameLimit) ||
+        (mainRoad !== undefined &&
+          (stats.sinceMainRoad ?? 0) >= mainRoad.limit) ||
+        isThreefoldRepetition(data)
       );
     },
 
-    moves(engine) {
-      return new FlyingKingsMoveGenerator(
-        layout,
-        captureRules,
-        engine.data
-      ).generate();
-    },
+    captures: (engine) => createGenerator(engine).getCaptures(),
+
+    steps: (engine) => createGenerator(engine).getSteps(),
+
+    hasMoves: (engine) => createGenerator(engine).hasMoves(),
 
     move({ data: { player, board, stats } }, move) {
       const isLight = player === DraughtsPlayer.LIGHT;
-      const originLow = getLow(move.origin);
-      const originHigh = getHigh(move.origin);
-      const capturesLow = getLow(move.captures);
-      const capturesHigh = getHigh(move.captures);
-      const destinationLow = getLow(move.destination);
-      const destinationHigh = getHigh(move.destination);
-
-      const isCapture = (capturesLow | capturesHigh) !== 0;
-      const isKing =
-        ((getLow(board.king) & originLow) |
-          (getHigh(board.king) & originHigh)) !==
-        0;
+      const isCapture = !isEmptyBitboard(move.captures);
+      const isKing = overlaps(move.origin, board.king);
       const isCrowned =
         !isKing &&
-        (isOnFarRank(move.destination, player) ||
+        (overlaps(move.destination, crowningRanks[player]) ||
           (captureRules.crownsDuringCapture &&
-            move.intermediates.some((square) => isOnFarRank(square, player))));
+            move.intermediates.some((square) =>
+              overlaps(square, crowningRanks[player])
+            )));
 
-      // Remove the origin and captures, then add the destination
-      const keepLow = ~(originLow | capturesLow);
-      const keepHigh = ~(originHigh | capturesHigh);
-      const update = (bitboard: TBitboard, isAdded: boolean) => {
-        const low = getLow(bitboard) & keepLow;
-        const high = getHigh(bitboard) & keepHigh;
-        return isAdded
-          ? create(low | destinationLow, high | destinationHigh)
-          : create(low, high);
-      };
-      const nextPlayer = isLight ? DraughtsPlayer.DARK : DraughtsPlayer.LIGHT;
+      const own = replaceSquare(
+        isLight ? board.light : board.dark,
+        move.origin,
+        move.destination
+      );
+      const other = isLight ? board.dark : board.light;
+      const opponent = isCapture ? remove(other, move.captures) : other;
+      const kings = isKing
+        ? replaceSquare(board.king, move.origin, move.destination)
+        : isCrowned
+          ? add(board.king, move.destination)
+          : board.king;
+
       const nextBoard = {
-        light: update(board.light, isLight),
-        dark: update(board.dark, !isLight),
-        king: update(board.king, isKing || isCrowned),
+        light: isLight ? own : opponent,
+        dark: isLight ? opponent : own,
+        king: isCapture ? remove(kings, move.captures) : kings,
       };
 
+      const hasKings = !isEmptyBitboard(nextBoard.king);
       const isSameEndgame =
+        hasKings &&
         !isCapture &&
         !(isCrowned && drawRules.crowningRestartsEndgame) &&
-        drawRules.getEndgameLimit(board) ===
-          drawRules.getEndgameLimit(nextBoard);
-
-      // Captures and moves by men can't be undone, so no earlier position can
-      // be repeated after one. The position itself is added by the next move.
-      const positions =
-        isCapture || !isKing
-          ? []
-          : [
-              ...(stats.positions?.length
-                ? stats.positions
-                : [getPositionKey(player, board)]),
-              getPositionKey(nextPlayer, nextBoard),
-            ];
+        getEndgameLimit(board) === getEndgameLimit(nextBoard);
+      const isMainRoadHeld =
+        hasKings &&
+        mainRoad !== undefined &&
+        mainRoad.isHeld(board) &&
+        mainRoad.isHeld(nextBoard);
 
       return {
-        player: nextPlayer,
+        player: isLight ? DraughtsPlayer.DARK : DraughtsPlayer.LIGHT,
         board: nextBoard,
         stats: {
           sinceCapture: isCapture ? 0 : stats.sinceCapture + 1,
           sinceNonKingAdvance: isKing ? stats.sinceNonKingAdvance + 1 : 0,
           sinceEndgame: isSameEndgame ? (stats.sinceEndgame ?? 0) + 1 : 0,
-          ...(drawRules.mainRoad && {
-            sinceMainRoad:
-              drawRules.mainRoad.isHeld(board) &&
-              drawRules.mainRoad.isHeld(nextBoard)
-                ? (stats.sinceMainRoad ?? 0) + 1
-                : 0,
-          }),
-          positions,
+          sinceMainRoad: isMainRoadHeld ? (stats.sinceMainRoad ?? 0) + 1 : 0,
+          previous:
+            isKing && !isCapture
+              ? { player, board, previous: stats.previous }
+              : undefined,
         },
       };
     },
   };
-}
 
-function getPositionKey(
-  player: DraughtsPlayer,
-  { light, dark, king }: DraughtsEngineBoard<Bitboard>
-): string {
-  return `${player}:${light}:${dark}:${king}`;
+  function add(bitboard: TBitboard, squares: TBitboard): TBitboard {
+    return create(
+      getLow(bitboard) | getLow(squares),
+      getHigh(bitboard) | getHigh(squares)
+    );
+  }
+
+  function remove(bitboard: TBitboard, squares: TBitboard): TBitboard {
+    // Most positions have no kings, so this avoids making a new bitboard
+    if (isEmptyBitboard(bitboard)) return empty;
+    return create(
+      getLow(bitboard) & ~getLow(squares),
+      getHigh(bitboard) & ~getHigh(squares)
+    );
+  }
+
+  function replaceSquare(
+    bitboard: TBitboard,
+    from: TBitboard,
+    to: TBitboard
+  ): TBitboard {
+    return create(
+      (getLow(bitboard) & ~getLow(from)) | getLow(to),
+      (getHigh(bitboard) & ~getHigh(from)) | getHigh(to)
+    );
+  }
 }
 
 export function countPieces(bitboard: Bitboard): number {
@@ -195,9 +183,4 @@ export function countPieces(bitboard: Bitboard): number {
     BitwiseNumber.cardinality(getLow(bitboard)) +
     BitwiseNumber.cardinality(getHigh(bitboard))
   );
-}
-
-/** Whether two bitboards have a square in common */
-export function overlaps(a: Bitboard, b: Bitboard): boolean {
-  return ((getLow(a) & getLow(b)) | (getHigh(a) & getHigh(b))) !== 0;
 }

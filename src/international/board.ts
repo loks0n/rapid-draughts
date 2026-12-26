@@ -1,4 +1,3 @@
-import { LongUtils } from '../bitwise/long';
 import { Long } from '../bitwise/types';
 import { createFlyingKingsBoard } from '../flying-kings/board';
 
@@ -20,7 +19,7 @@ import { createFlyingKingsBoard } from '../flying-kings/board';
  */
 export const InternationalDraughtsBoard = createFlyingKingsBoard<Long>(
   10,
-  LongUtils.createAlloc
+  (low, high) => ({ low, high })
 );
 
 /** The bitboard of each square */

@@ -3,7 +3,6 @@ import {
   SearchEvaluationFunction,
 } from './computer';
 import { DraughtsEngine, DraughtsEngineMove } from '../core/engine';
-import { isEmptyBitboard } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
 import { Bound, TranspositionTable } from './transposition-table';
 
@@ -120,11 +119,8 @@ class AlphaBetaSearch<TBitboard extends Bitboard> {
       }
     }
 
-    // Generating moves as they are needed saves work when there is a cutoff
     const moves =
-      firstIndex > 0
-        ? moveToFront(engine.moves, firstIndex)
-        : engine.generateMoves();
+      firstIndex > 0 ? moveToFront(engine.moves, firstIndex) : engine.moves;
 
     let bound = Bound.UPPER;
     let best = 0;
@@ -165,15 +161,15 @@ class AlphaBetaSearch<TBitboard extends Bitboard> {
     alpha: number,
     beta: number
   ): number {
-    let isCapture = false;
-    for (const move of engine.generateMoves()) {
-      if (isEmptyBitboard(move.captures)) break;
-      isCapture = true;
+    const { captures } = engine;
+    for (const move of captures) {
       const score = -this.searchCaptures(engine.next(move), -beta, -alpha);
       if (score >= beta) return beta;
       alpha = Math.max(score, alpha);
     }
-    return isCapture ? alpha : clamp(this.evaluate(engine), alpha, beta);
+    return captures.length > 0
+      ? alpha
+      : clamp(this.evaluate(engine), alpha, beta);
   }
 }
 

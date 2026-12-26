@@ -1,3 +1,4 @@
+import { overlaps } from '../flying-kings/board';
 import { withDefaults } from '../core/utils';
 import { Long } from '../bitwise/types';
 import {
@@ -9,7 +10,6 @@ import {
   countPieces,
   createFlyingKingsStart,
   createFlyingKingsStrategy,
-  overlaps,
 } from '../flying-kings/engine';
 import { InternationalDraughtsBoard } from './board';
 

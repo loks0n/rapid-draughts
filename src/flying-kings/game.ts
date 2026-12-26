@@ -1,28 +1,28 @@
 import { Bitboard } from '../bitwise/types';
-import {
-  DraughtsEngineBoard,
-  DraughtsEngineMove,
-  DraughtsEngineMoveInput,
-  DraughtsPlayer,
-} from '../core/engine';
+import { createBoardFactory } from '../core/board';
+import { DraughtsEngineMove, DraughtsEngineMoveInput } from '../core/engine';
 import {
   DraughtsAdapter1D,
-  DraughtsBoard1D,
   DraughtsMove1D,
   DraughtsMoveInput1D,
 } from '../core/game';
 import {
   FlyingKingsBoard,
   fromSquares,
+  getHigh,
+  getLow,
+  getLowestBit,
   hasSquare,
-  toRank,
   toSquares,
 } from './board';
+
+import { countPieces } from './engine';
 
 export function createFlyingKingsAdapter1D<TBitboard extends Bitboard>(
   layout: FlyingKingsBoard<TBitboard>
 ): DraughtsAdapter1D<TBitboard> {
   const { size, squares } = layout;
+  const createBoard = createBoardFactory(size, false);
 
   const toBitSquare = (position: number, name: string): TBitboard => {
     const square = squares[position];
@@ -32,10 +32,13 @@ export function createFlyingKingsAdapter1D<TBitboard extends Bitboard>(
   };
 
   const toPosition = (bitboard: TBitboard, name: string): number => {
-    const positions = toSquares(bitboard);
-    if (positions.length !== 1 || positions[0] >= squares.length)
-      throw new Error(`invalid move ${name}: ${bitboard}`);
-    return positions[0];
+    const low = getLow(bitboard);
+    const high = getHigh(bitboard);
+    const position = low !== 0 ? getLowestBit(low) : 32 + getLowestBit(high);
+    // The lookup fails for squares that are not on the board
+    if (countPieces(bitboard) !== 1 || squares[position] === undefined)
+      throw new Error(`invalid move ${name}: ${JSON.stringify(bitboard)}`);
+    return position;
   };
 
   const toBitboard = (positions: readonly number[]): TBitboard => {
@@ -70,38 +73,9 @@ export function createFlyingKingsAdapter1D<TBitboard extends Bitboard>(
       };
     },
 
-    toBoard1D(engineBoard: DraughtsEngineBoard<TBitboard>): DraughtsBoard1D {
-      const board: DraughtsBoard1D = [];
-
-      for (let position = 0; position < squares.length; position++) {
-        const isLightFirst = toRank(size, position) % 2 === 0;
-        const isLightPiece = hasSquare(engineBoard.light, position);
-        const isDarkPiece = hasSquare(engineBoard.dark, position);
-
-        if (isLightFirst) {
-          board.push({ dark: false, piece: undefined, position: undefined });
-        }
-
-        board.push({
-          dark: true,
-          position,
-          piece:
-            isLightPiece || isDarkPiece
-              ? {
-                  player: isLightPiece
-                    ? DraughtsPlayer.LIGHT
-                    : DraughtsPlayer.DARK,
-                  king: hasSquare(engineBoard.king, position),
-                }
-              : undefined,
-        });
-
-        if (!isLightFirst) {
-          board.push({ dark: false, piece: undefined, position: undefined });
-        }
-      }
-
-      return board;
-    },
+    toBoard1D: ({ light, dark, king }) =>
+      createBoard(toSquares(light), toSquares(dark), (position) =>
+        hasSquare(king, position)
+      ),
   };
 }
