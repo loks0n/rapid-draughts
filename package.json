@@ -1,7 +1,7 @@
 {
   "name": "rapid-draughts",
   "private": false,
-  "version": "1.0.6",
+  "version": "2.0.0",
   "license": "MIT",
   "author": {
     "name": "loks0n",
@@ -24,7 +24,6 @@
     "draughts validation",
     "checkers",
     "checkers engine",
-    "draughts validation",
     "boardgame",
     "bitboard",
     "english draughts",
