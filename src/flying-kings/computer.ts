@@ -1,8 +1,8 @@
-import { BitwiseNumber } from '../bitwise/number';
+import { countBits, getHigh, getLow, getLowestBit } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
 import { SearchEvaluationFunction } from '../computer/computer';
 import { DraughtsPlayer, DraughtsStatus } from '../core/engine';
-import { getHigh, getLow, getLowestBit, toAdvance, toFile } from './board';
+import { toAdvance, toFile } from './board';
 
 const MAN_WEIGHT = 100;
 const KING_WEIGHT = 300;
@@ -65,7 +65,7 @@ function sumWordWeights(
   offset: number,
   manWeights: readonly number[]
 ): number {
-  let sum = BitwiseNumber.cardinality(pieces & king) * KING_WEIGHT;
+  let sum = countBits(pieces & king) * KING_WEIGHT;
   for (let bits = pieces & ~king; bits !== 0; bits &= bits - 1) {
     sum += manWeights[offset + getLowestBit(bits)];
   }

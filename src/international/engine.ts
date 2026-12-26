@@ -1,5 +1,5 @@
-import { overlaps } from '../flying-kings/board';
-import { withDefaults } from '../core/utils';
+import { overlaps, countPieces } from '../bitwise/bitboard';
+import { createEngineFactory } from '../core/factory';
 import { Long } from '../bitwise/types';
 import {
   DraughtsEngine,
@@ -7,7 +7,6 @@ import {
   DraughtsEngineData,
 } from '../core/engine';
 import {
-  countPieces,
   createFlyingKingsStart,
   createFlyingKingsStrategy,
 } from '../flying-kings/engine';
@@ -45,18 +44,7 @@ export const InternationalDraughtsStrategy = createFlyingKingsStrategy(
   { kingMovesLimit: 50, getEndgameLimit, crowningRestartsEndgame: false }
 );
 
-export const InternationalDraughtsEngineFactory = {
-  /**
-   * Set up an International Draughts engine with optional data
-   * @param data Optional data for the engine
-   * @returns An International Draughts engine instance
-   */
-  setup(
-    data?: Partial<InternationalDraughtsEngineData>
-  ): InternationalDraughtsEngine {
-    return new DraughtsEngine(
-      withDefaults(InternationalDraughtsStart, data),
-      InternationalDraughtsStrategy
-    );
-  },
-};
+export const InternationalDraughtsEngineFactory = createEngineFactory(
+  InternationalDraughtsStart,
+  InternationalDraughtsStrategy
+);

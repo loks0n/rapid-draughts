@@ -5,7 +5,7 @@ import type {
 } from '../core/engine';
 import { DraughtsEngine, DraughtsPlayer } from '../core/engine';
 import { isThreefoldRepetition } from '../core/repetition';
-import { withDefaults } from '../core/utils';
+import { createEngineFactory } from '../core/factory';
 import Mask from './mask';
 import {
   addCapture,
@@ -98,16 +98,7 @@ export const EnglishDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
   },
 };
 
-export const EnglishDraughtsEngineFactory = {
-  /**
-   * Set up an English Draughts engine with optional data
-   * @param data Optional data for the engine
-   * @returns An English Draughts engine instance
-   */
-  setup(data?: Partial<EnglishDraughtsEngineData>): EnglishDraughtsEngine {
-    return new DraughtsEngine(
-      withDefaults(EnglishDraughtsEngineDefaultData, data),
-      EnglishDraughtsEngineStrategy
-    );
-  },
-};
+export const EnglishDraughtsEngineFactory = createEngineFactory(
+  EnglishDraughtsEngineDefaultData,
+  EnglishDraughtsEngineStrategy
+);

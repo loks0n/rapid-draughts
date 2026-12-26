@@ -1,6 +1,5 @@
 import { assert, describe, test } from 'vitest';
 import { DraughtsPlayer, DraughtsStatus } from '../core/engine';
-import { toSquares } from '../flying-kings/board';
 import { RussianDraughtsBitSquare as S } from './board';
 import { RussianDraughtsEngine } from './engine';
 import { RussianDraughts, RussianDraughtsGame } from './game';
@@ -62,7 +61,9 @@ function play(game: RussianDraughtsGame, ...moves: string[]) {
 }
 
 function kings(game: RussianDraughtsGame): string[] {
-  return toSquares(game.engine.data.board.king).map(toAlgebraic);
+  return game.board.flatMap(({ piece, position }) =>
+    piece?.king ? [toAlgebraic(position)] : []
+  );
 }
 
 function perft(engine: RussianDraughtsEngine, depth: number): number {

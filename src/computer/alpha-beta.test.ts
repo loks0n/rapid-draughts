@@ -2,7 +2,7 @@ import { assert, describe, test } from 'vitest';
 import { isEmptyBitboard } from '../bitwise/bitboard';
 import { Bitboard } from '../bitwise/types';
 import { DraughtsEngine, DraughtsStatus } from '../core/engine';
-import { evaluate as evaluateEnglish } from '../english/computer';
+import { evaluate as evaluateEnglish } from '../english/evaluation';
 import { EnglishDraughtsEngineFactory } from '../english/engine';
 import { EnglishDraughtsBitSquare as S } from '../english/utils';
 import { evaluate as evaluateInternational } from '../international/computer';

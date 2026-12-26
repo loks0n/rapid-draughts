@@ -131,8 +131,8 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
    * @param move The move to make in 1D representation
    */
   move(move: DraughtsMoveInput1D) {
-    // Moves are usually picked from the list, in which case they are legal
-    const index = (this._moves as unknown[] | undefined)?.indexOf(move) ?? -1;
+    // Moves are usually picked from the list, which is quick to recognise
+    const index = this.moves.findIndex((legalMove) => legalMove === move);
     const engineMove =
       index !== -1
         ? this.engine.moves[index]
@@ -142,7 +142,9 @@ export class DraughtsGame1D<TBitboard extends Bitboard> {
     }
 
     this.history.boards.push(this.board);
-    this.history.moves.push(this.adapter.toMove1D(engineMove));
+    this.history.moves.push(
+      this.moves[index] ?? this.adapter.toMove1D(engineMove)
+    );
     this.engine.move(engineMove);
 
     this._board = undefined;

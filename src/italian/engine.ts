@@ -1,4 +1,4 @@
-import { withDefaults } from '../core/utils';
+import { createEngineFactory } from '../core/factory';
 import type {
   DraughtsEngineData,
   DraughtsEngineStrategy,
@@ -55,16 +55,7 @@ export const ItalianDraughtsEngineStrategy: DraughtsEngineStrategy<number> = {
   },
 };
 
-export const ItalianDraughtsEngineFactory = {
-  /**
-   * Set up an Italian Draughts engine with optional data
-   * @param data Optional data for the engine
-   * @returns An Italian Draughts engine instance
-   */
-  setup(data?: Partial<ItalianDraughtsEngineData>): ItalianDraughtsEngine {
-    return new DraughtsEngine(
-      withDefaults(ItalianDraughtsEngineDefaultData, data),
-      ItalianDraughtsEngineStrategy
-    );
-  },
-};
+export const ItalianDraughtsEngineFactory = createEngineFactory(
+  ItalianDraughtsEngineDefaultData,
+  ItalianDraughtsEngineStrategy
+);

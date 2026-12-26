@@ -6,7 +6,6 @@ import {
 } from './engine';
 
 import { EnglishDraughtsBitSquare as S } from '../english/utils';
-import { BitwiseNumber } from '../bitwise/number';
 
 /* We use the following bitboard layout for Italian Draughts
  *
@@ -192,7 +191,7 @@ describe('move king', () => {
     engine = EngineFactory.setup({
       board: {
         light: S[11],
-        dark: BitwiseNumber.or(S[24], S[14]),
+        dark: (S[24] | S[14]) >>> 0,
         king: S[11],
       },
       player: DraughtsPlayer.LIGHT,
@@ -222,7 +221,7 @@ describe('move king', () => {
     });
 
     assert.equal(engine.data.board.light, S[4]);
-    assert.equal(engine.data.board.dark, BitwiseNumber.or(S[24], S[14]));
+    assert.equal(engine.data.board.dark, (S[24] | S[14]) >>> 0);
     assert.equal(engine.data.board.king, S[4]);
   });
 });
@@ -246,7 +245,7 @@ describe('priority by captured pieces', () => {
       {
         origin: S[14],
         destination: S[10],
-        captures: BitwiseNumber.or(S[21], S[3]),
+        captures: (S[21] | S[3]) >>> 0,
         intermediates: [S[28]],
       },
     ]);
@@ -324,7 +323,7 @@ describe('priority by capturing a king earlier', () => {
       {
         origin: S[21],
         destination: S[5],
-        captures: BitwiseNumber.or(S[28], S[4]),
+        captures: (S[28] | S[4]) >>> 0,
         intermediates: [S[3]],
       },
     ]);
@@ -484,7 +483,7 @@ describe('draw', () => {
     const engine = EngineFactory.setup({
       board: {
         light: S[11],
-        dark: BitwiseNumber.or(S[24], S[14]),
+        dark: (S[24] | S[14]) >>> 0,
         king: S[11],
       },
       stats: { sinceCapture: 0, sinceNonKingAdvance: 5 },
